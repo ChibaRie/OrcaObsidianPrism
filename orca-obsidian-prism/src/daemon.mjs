@@ -687,15 +687,22 @@ export async function syncOnce({ keepSession = true, service = quotaService } = 
         log('[ok] 已向 Orca 窗口注入 Prism');
       } else {
         if (!session.telemetryPushed) {
-          // 守护进程重启/升级后，即使页面 bundleHash 一致也补推一次启动只读快照（零额外远端轮询）
+          // 守护进程重启/升级后，即使页面 bundleHash 一致也补推一次启动只读快照与壁纸封面/缩略图
           const payload = await getTelemetry();
           const nextJson = JSON.stringify(payload);
+          const curCfg = readConfig();
+          const thumbsJson = JSON.stringify(readWallpaperPreviews(curCfg.wallpaper));
+          const posterJson = JSON.stringify(readSpectrumPreviewDataUrl(ROOT_DIR));
           await evaluate(
             client,
             'window.__orcaPrismLocalTelemetry = ' + nextJson + ';'
+            + 'window.__orcaPrismSpectrumPoster = ' + posterJson + ';'
+            + 'window.__orcaPrismUpdateWallpaperThumbs?.(' + thumbsJson + ');'
             + 'window.__orcaPrismPushTelemetry?.(window.__orcaPrismLocalTelemetry);'
           );
           session.telemetryPushed = true;
+          await deliverWallpaperAssetToSession(session, curCfg);
+          if (keepSession) wallpaperEngineService.attach(getEngineEntry(session));
           session.lastLocalKvAt = Date.now();
           session.lastLocalKvDigest = computeLocalKvDigest(payload?.sessionCatalog?.local);
         }

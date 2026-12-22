@@ -776,7 +776,7 @@ svg { flex: none; }
         ),
         heatPrefs.enabled &&
           heatStore &&
-          root.__orcaPrismUsageHeatmap?.renderHeatmapWidget?.(heatStore, { doc, lang: isZh() ? 'zh-CN' : 'en', compact: true }),
+          win.__orcaPrismUsageHeatmap?.renderHeatmapWidget?.(heatStore, { doc, lang: isZh() ? 'zh-CN' : 'en', compact: true }),
         button('chip', tr('清空记录', 'Clear history'), () =>
           ask(tr('清空本机所有热力图记录？此操作无法撤销。', 'Clear all local heatmap data?'), tr('确认清空', 'Clear'), () => {
             heatStore?.change?.({}, true);
@@ -857,7 +857,7 @@ svg { flex: none; }
     function wallpaperView() {
       const cfg = getConfig();
       const wp = cfg.wallpaper || {};
-      const scenesApi = root.__orcaPrismWallpaperScenes;
+      const scenesApi = win.__orcaPrismWallpaperScenes;
       const wpRuntime = getWallpaperRuntime?.();
       const thumbs = getWallpaperThumbs?.() || {};
       const poster = getSpectrumPoster?.() || '';
@@ -1045,7 +1045,7 @@ svg { flex: none; }
 
     function motionView() {
       const cfg = getConfig();
-      const sanitizeFont = root.__orcaPrismLiquidGlass?.sanitizeFontValue || ((v) => String(v || 'default').trim() || 'default');
+      const sanitizeFont = win.__orcaPrismLiquidGlass?.sanitizeFontValue || ((v) => String(v || 'default').trim() || 'default');
 
       const fontCard = (key, title, sample, presets) => {
         const preview = el('p', 'font-sample', sample);

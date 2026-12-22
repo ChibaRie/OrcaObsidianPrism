@@ -677,5 +677,14 @@ test('运行时契约：视图模型先于运行时注入，速率不再回退�
   assert.match(src, /if \(persist !== false\) persistConfig\(\);/);
   const block = src.match(/const DEFAULT_CONFIG = (\{[\s\S]*?\n\s*\});/);
   assert.ok(block);
-  assert.equal(Object.keys(Function('return ' + block[1])()).length, 22);
+  const runtimeDefaults = Function('return ' + block[1])();
+  assert.ok(Object.keys(runtimeDefaults).length >= 22);
+  for (const legacyKey of [
+    'enabled', 'surfacePreset', 'ambientIntensity', 'auraStyle', 'accentTone', 'cornerStyle', 'motionLevel',
+    'periodicPickerMode', 'effortSlider', 'convAura', 'convRipple', 'streamChoreography', 'prismRim',
+    'glassSurface', 'smoothCaret', 'telemetryBar', 'modelBadge', 'compactAdvisor', 'mascot', 'mascotDock',
+    'habitatMode', 'showControlPill',
+  ]) {
+    assert.ok(legacyKey in runtimeDefaults, '遗失既有默认配置字段: ' + legacyKey);
+  }
 });
