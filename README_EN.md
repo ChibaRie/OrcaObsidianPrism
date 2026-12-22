@@ -145,23 +145,17 @@ flowchart LR
 
 ## Quick Start
 
-### 1. One-Click Install of Native Themes via Orca Git URL (Recommended)
+> [!IMPORTANT]
+> **Read Before Installing — Plugin Marketplace vs. Full Optical Suite**
+>
+> | Installation Method | Included | Not Included |
+> | :--- | :--- | :--- |
+> | **Option 1: Full Optical UI & Motion Suite (Recommended — `npm run install:skin`)** | ✅ **Everything in the hero preview**: matrix character ripples, Shadow DOM Prism Dock, Wallpaper Studio, local Wallpaper Engine, transparent Windows caption controls, liquid glass, 2D/3D periodic model picker, starfield effort slider, physical liquid vial, full-width pixel mascots, and read-only telemetry | — |
+> | **Option 2: Orca Plugin Directory / Git URL (Themes Only)** | ✅ 6 full 79-token UI themes, syntax highlighting, static subtle bottom aura, and 6 matching 16-color terminal themes | ❌ **Does NOT include** matrix ripples, Prism Dock, Wallpaper Studio, Wallpaper Engine, liquid glass, periodic picker, effort slider, or pixel mascots (Orca's `execution: "data"` plugin sandbox does not allow injecting WebGL2 / custom interactive DOM into the main chat window) |
 
-Install all 6 UI themes and 16-color terminal themes directly inside Orca without manual cloning:
+### 1. Install the Full Optical UI, Wallpaper Studio & Motion Suite (Recommended — `orca-obsidian-prism/`)
 
-1. Open Orca **Settings → Plugins** (`Ctrl + Shift + Y`).
-2. Click **`+ Add Plugin`** in the top-right corner and switch to the **`Git URL`** tab.
-3. Paste the repository URL below, click **Continue**, and enable **`Orca Obsidian Prism · 黑曜棱镜主题套件`**:
-
-```text
-https://github.com/ChibaRie/OrcaObsidianPrism
-```
-
-> You can also install locally via the **`Local folder`** tab by pointing to the repository root or [`obsidian-prism-themes/`](./obsidian-prism-themes).
-
-### 2. Install the Full Optical UI, Wallpaper Studio & Motion Suite (`orca-obsidian-prism/`)
-
-For the full **Shadow DOM Prism Dock, Wallpaper Studio, local Wallpaper Engine integration, conversation wallpaper + matrix ripple overlay, transparent Windows titlebar controls, 2D/3D periodic model picker, starfield effort slider, liquid glass, and pixel mascots** experience:
+To get the full **matrix character ripples, Shadow DOM Prism Dock, Wallpaper Studio, local Wallpaper Engine integration, transparent Windows caption controls, 2D/3D periodic picker, starfield effort slider, liquid glass, and pixel mascots** shown in the hero preview:
 
 ```bash
 git clone https://github.com/ChibaRie/OrcaObsidianPrism.git
@@ -189,6 +183,20 @@ npm run daemon
 # Cleanly uninstall (stops daemon, tears down injected UI, removes startup script, restores shortcuts)
 npm run uninstall:skin
 ```
+
+### 2. (Optional / Themes Only) One-Click Install via Orca Plugins / Git URL
+
+If you **only want the 6 static UI & 16-color terminal themes** (or want to pair them with the full CDP suite above):
+
+1. Open Orca **Settings → Plugins** (`Ctrl + Shift + Y`).
+2. Click **`+ Add Plugin`** in the top-right corner and switch to the **`Git URL`** tab (or search `Orca Obsidian Prism` once indexed in the community directory).
+3. Paste the URL below, click **Continue**, and enable **`Orca Obsidian Prism · 主题包 (Themes Only)`**:
+
+```text
+https://github.com/ChibaRie/OrcaObsidianPrism
+```
+
+> Reminder: Installing from Orca Plugins alone **will not enable** matrix ripples, Prism Dock, Wallpaper Engine, or pixel mascots — run **Step 1 (`npm run install:skin`)** for the complete optical suite.
 
 ---
 

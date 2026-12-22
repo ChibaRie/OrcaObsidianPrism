@@ -147,23 +147,17 @@ flowchart LR
 
 ## 快速开始
 
-### 一、在 Orca 中通过 Git URL 一键安装原生主题插件（推荐）
+> [!IMPORTANT]
+> **安装前必读：两种安装方式的效果区别（受 Orca 原生插件沙盒限制）**
+>
+> | 安装方式 | 包含内容 | 不包含内容 |
+> | :--- | :--- | :--- |
+> | **方式一：完整光学皮肤与动效套件（推荐，运行 `npm run install:skin`）** | ✅ **顶部 Hero 图的全部完整效果**：矩阵字符波纹叠加、Prism Dock 侧栏、壁纸画廊、本机 Wallpaper Engine、Windows 顶栏透明、液态玻璃、2D/3D 元素周期表、星空推理滑块、物理试管、全宽像素桌宠与只读遥测 | — |
+> | **方式二：仅在 Orca 插件市场 / Git URL 一键安装（纯主题包）** | ✅ 6 套 79-Token UI 配色、代码语法高亮、底部静态光学底纹、16 色终端主题 | ❌ **不含**矩阵字符波纹、Prism Dock、壁纸画廊、Wallpaper Engine、液态玻璃、周期表、推理滑块与像素桌宠（Orca 原生 `execution: "data"` 插件沙盒不允许向主窗口注入 WebGL2 / 自定义交互 DOM） |
 
-无需手动克隆或复制目录，直接在 Orca 内即可安装 6 套 UI 主题与 16 色终端主题：
+### 一、安装完整光学皮肤、壁纸画廊与动效守护套件（推荐，`orca-obsidian-prism/`）
 
-1. 打开 Orca **设置 → 插件**（快捷键 `Ctrl + Shift + Y`）。
-2. 点击右上角 **`+ 添加插件`**，在弹窗中切换到 **`Git URL`** 标签页。
-3. 粘贴本仓库地址并点击 **继续**，随后启用 **`Orca Obsidian Prism · 黑曜棱镜主题套件`** 即可：
-
-```text
-https://github.com/ChibaRie/OrcaObsidianPrism
-```
-
-> 也可以克隆仓库后在 **`本地文件夹`** 标签页中选择仓库根目录或 [`obsidian-prism-themes/`](./obsidian-prism-themes) 目录进行本地安装。
-
-### 二、安装完整光学皮肤、壁纸画廊与动效守护套件（`orca-obsidian-prism/`）
-
-如需完整的 **Shadow DOM Prism Dock、壁纸画廊、本机 Wallpaper Engine、对话区壁纸 + 矩阵字符波纹叠加、Windows 标题栏按钮透明、2D/3D 元素周期表、星空推理滑块、液态玻璃与像素桌宠** 体验，请运行守护套件安装脚本：
+想要体验顶部预览图里的 **矩阵字符波纹、Shadow DOM Prism Dock、壁纸画廊、本机 Wallpaper Engine、Windows 顶栏按钮透明、2D/3D 元素周期表、星空推理滑块、液态玻璃与像素桌宠**，请克隆仓库并运行一键安装脚本：
 
 ```bash
 git clone https://github.com/ChibaRie/OrcaObsidianPrism.git
@@ -191,6 +185,20 @@ npm run daemon
 # 一键彻底卸载（停止守护进程、清理窗口注入、删除自启脚本并 100% 还原快捷方式原始参数）
 npm run uninstall:skin
 ```
+
+### 二、（可选 / 仅配色）在 Orca 内通过插件市场或 Git URL 安装静态主题包
+
+如果你**只需要 6 套配色、语法高亮、静态底纹与 16 色终端主题**（或想与上面的完整守护套件搭配使用）：
+
+1. 打开 Orca **设置 → 插件**（快捷键 `Ctrl + Shift + Y`）。
+2. 点击右上角 **`+ 添加插件`**，在弹窗中切换到 **`Git URL`** 标签页（社区目录收录后也可直接搜索 `Orca Obsidian Prism`）。
+3. 粘贴仓库地址并点击 **继续**，随后启用 **`Orca Obsidian Prism · 主题包 (Themes Only)`** 即可：
+
+```text
+https://github.com/ChibaRie/OrcaObsidianPrism
+```
+
+> 再次提醒：仅通过插件页安装**不会启用**矩阵字符波纹、Prism Dock、Wallpaper Engine 与桌宠；如需完整动效，请完成上面的 **第一步 `npm run install:skin`**。
 
 ---
 

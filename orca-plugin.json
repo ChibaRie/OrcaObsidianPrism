@@ -2,8 +2,8 @@
   "manifestVersion": 2,
   "id": "obsidian-prism-themes",
   "publisher": "chibarie",
-  "name": "Orca Obsidian Prism · 黑曜棱镜主题套件",
-  "version": "2.2.0",
+  "name": "Orca Obsidian Prism · 主题包 (Themes Only)",
+  "version": "2.2.1",
   "execution": "data",
   "license": "GPL-3.0-only",
   "author": {
@@ -12,23 +12,23 @@
   },
   "repository": "https://github.com/ChibaRie/OrcaObsidianPrism",
   "homepage": "https://github.com/ChibaRie/OrcaObsidianPrism",
-  "description": "Orca 黑曜棱镜主题套件：内置 6 套 79-Token UI 与 16 色终端主题，可配合同仓 Prism Dock、壁纸画廊与 Wallpaper Engine 光学套件使用（基于 Tisu769871669/orca-obsidian-prism 与 RMvdesi/obsidian-prism 改进，GPL-3.0-only）。",
+  "description": "仅含 6 套 79-Token UI 配色、代码语法、底部静态光学底纹与 16 色终端主题（受 Orca 插件沙盒限制，不含字符波纹 / Prism Dock / Wallpaper Engine / 桌宠；完整动效套件请见 GitHub README 运行 npm run install:skin）。基于 Tisu769871669/orca-obsidian-prism 与 RMvdesi/obsidian-prism 改进（GPL-3.0-only）。",
   "engines": {
     "orca": ">=1.4.246"
   },
   "capabilities": [],
   "cover": {
     "path": "obsidian-prism-themes/images/cover.png",
-    "alt": "Orca Obsidian Prism preview featuring aurora spectrum wallpaper, matrix character ripples, frosted glass chat, and Shadow DOM Prism Dock"
+    "alt": "Orca Obsidian Prism Themes Pack showing Obsidian Dark, Warm Charcoal and Daylight Crystal UI palettes (full optical effects require companion CDP suite)"
   },
   "screenshots": [
     {
-      "path": "docs/images/hero-showcase.png",
-      "alt": "Orca Obsidian Prism workspace with Prism-Spectrum aurora wallpaper, matrix character ripples, frosted glass chat, and Wallpaper Studio"
+      "path": "obsidian-prism-themes/images/cover.png",
+      "alt": "6 included native Orca UI and terminal themes: Obsidian Dark, Titanium Dark, Warm Charcoal, Daylight Crystal, Warm Alabaster, and Titanium Nebula"
     },
     {
-      "path": "docs/images/screenshot-appearance.png",
-      "alt": "Orca Obsidian Prism workspace showing the Prism Dock Appearance tab with 6 optical themes, immersive titlebar, smart tint, and liquid glass"
+      "path": "docs/images/hero-showcase.png",
+      "alt": "Companion CDP suite preview (requires npm run install:skin): Prism-Spectrum wallpaper, matrix character ripples, liquid glass, and Prism Dock"
     }
   ],
   "contributes": {
