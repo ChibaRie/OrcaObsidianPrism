@@ -1,17 +1,18 @@
-# Orca Obsidian Prism (Unofficial Community Port for Orca)
+# Orca Obsidian Prism (Enhanced Community Edition for Orca)
 
 [简体中文](./README.md) | **English**
 
 [![License: GPL-3.0-only](https://img.shields.io/badge/License-GPL--3.0--only-blue.svg)](./LICENSE)
+[![Based on: Tisu769871669/orca-obsidian-prism](https://img.shields.io/badge/Based%20on-Tisu769871669%2Forca--obsidian--prism-f59e0b.svg)](https://github.com/Tisu769871669/orca-obsidian-prism)
 [![Upstream: RMvdesi/obsidian-prism](https://img.shields.io/badge/Upstream-RMvdesi%2Fobsidian--prism-8b5cf6.svg)](https://github.com/RMvdesi/obsidian-prism)
 [![Target: stablyai/orca](https://img.shields.io/badge/Target-stablyai%2Forca%20(MIT)-0ea5e9.svg)](https://github.com/stablyai/orca)
 [![Node.js](https://img.shields.io/badge/Node.js-%3E%3D22.0.0-22c55e.svg)](https://nodejs.org/)
 
-> **Non-Affiliation & Non-Endorsement Disclaimer**
+> **Origin, Attribution & Non-Endorsement Disclaimer**
 >
-> This repository is an **unofficial community port** adapting **[Obsidian Prism (`RMvdesi/obsidian-prism`)](https://github.com/RMvdesi/obsidian-prism)** for the **[Orca (`stablyai/orca`)](https://github.com/stablyai/orca)** desktop application, released under **GNU General Public License v3.0 only (`GPL-3.0-only`)**.
+> This standalone repository (`ChibaRie/OrcaObsidianPrism`) is an **enhanced edition built upon and improved from [Tisu769871669/orca-obsidian-prism](https://github.com/Tisu769871669/orca-obsidian-prism)** (`v2.7.1`, the initial unofficial port of **[Obsidian Prism (`RMvdesi/obsidian-prism`)](https://github.com/RMvdesi/obsidian-prism)** for **[Orca (`stablyai/orca`)](https://github.com/stablyai/orca)**), and also adapts Wallpaper Studio, Windows Wallpaper Engine integration, and Shadow DOM Prism Dock concepts from **[XiGuaOhh/codex-prism](https://github.com/XiGuaOhh/codex-prism)** under **GNU General Public License v3.0 only (`GPL-3.0-only`)**.
 >
-> This project is **not** affiliated with, authorized by, or endorsed by **RMvdesi / Obsidian Prism** or **Stably AI / Orca**. All upstream optical, physics, and WebGL2 rendering modules in `vendor/` are preserved verbatim with full copyright and license attribution (see [NOTICE](./NOTICE) and [THIRD_PARTY_NOTICES.md](./THIRD_PARTY_NOTICES.md)).
+> This project is **not** affiliated with, authorized by, or endorsed by **Tisu769871669**, **RMvdesi / Obsidian Prism**, **XiGuaOhh / codex-prism**, or **Stably AI / Orca**. All upstream optical, physics, and WebGL2 rendering modules in `vendor/` are preserved verbatim with full copyright and license attribution (see [NOTICE](./NOTICE) and [THIRD_PARTY_NOTICES.md](./THIRD_PARTY_NOTICES.md)).
 
 ---
 
@@ -56,6 +57,19 @@ This repository ships two companion packages that can be used together or indepe
   - **Never stores, logs, injects into the renderer, or transmits** API keys, cookies, tokens, or proxy credentials to any third party (optional local CC Pro quota checks read the local Claude OAuth token in memory solely to query the official `api.anthropic.com/api/oauth/usage` endpoint when an explicit proxy is configured; logs and error summaries are automatically redacted);
   - Runs in **local-only mode by default** with zero hardcoded private servers or unconfigured outbound calls;
   - Installation only appends `--remote-debugging-port=0` to local Orca shortcuts while backing up original arguments for 100% lossless restoration on uninstall.
+
+### 4. Key Improvements Over `Tisu769871669/orca-obsidian-prism`
+Building on top of [`Tisu769871669/orca-obsidian-prism`](https://github.com/Tisu769871669/orca-obsidian-prism), this edition adds and fixes:
+- **Shadow DOM Prism Dock Drawer**: Replaces the floating popover with a style-isolated 5-tab side drawer (Appearance / Wallpaper / Motion / Companions / System) with pin-to-dock workspace reflow.
+- **Wallpaper Studio & Smart Accent Sampling**: Ships bundled `Prism-Spectrum` live video wallpaper, 6 offline procedural landscape scenes, local image/video import (up to 16 items with thumbnail cache, favorites, and recents), and automatic 4-step readable accent color extraction.
+- **Native Windows Wallpaper Engine Integration**: Discovers local Steam Workshop (`431960`) and `projects/myprojects` items, supporting native video / large-WebM windowed playback, scene frame capture, independent audio toggle, and automatic re-attach across bundle hot-reloads.
+- **Full-Window Wallpaper Transparency & Matrix Ripple Compositing**:
+  - Clears opaque Orca workspace shell and top tab-strip backings so wallpapers shine cleanly through the conversation pane and composite harmoniously beneath the interactive matrix character ripples;
+  - Syncs Orca's native `window.api.ui.syncWindowChrome` overlay so the Windows Minimize / Maximize / Close caption area seamlessly reveals the live wallpaper.
+- **Immersive Titlebar, Liquid Glass & Visual Polish**: Clear / Mist / Veil titlebar modes, composer liquid-glass refraction and pointer highlights, Prism / Mist / Classic bubble styles, custom UI/code fonts, ligature toggle, and smart power-saving controls.
+- **Layout & Interaction Fixes**:
+  - Dynamically positions the titlebar `Prism` pill to avoid overlapping native right-side buttons;
+  - Removes the `740px` hard cap on the composer-docked mascot stage so pixel pets walk and drag across the full composer width all the way to the rightmost edge.
 
 ---
 

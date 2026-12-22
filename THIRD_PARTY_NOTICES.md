@@ -7,6 +7,7 @@
 
 ## 本项目与上游/宿主关系总览
 
+- **直接改进基线**：[Tisu769871669/orca-obsidian-prism](https://github.com/Tisu769871669/orca-obsidian-prism)（作者：Tisu769871669；基线版本：`v2.7.1`；协议：`GPL-3.0-only`）。本仓库 `ChibaRie/OrcaObsidianPrism` 直接基于该项目持续改进与扩展。
 - **上游光学与物理渲染引擎**：[RMvdesi/obsidian-prism](https://github.com/RMvdesi/obsidian-prism)（作者：RMvdesi 及全体社区贡献者；同步基线：`v1.0.9-beta.2` / `bf64fdc9ced2e485b60816e334601a565e1e144b`；协议：`GPL-3.0-only`）。
 - **目标适配宿主**：[stablyai/orca](https://github.com/stablyai/orca)（协议：`MIT`）。本项目仅通过标准 Chrome DevTools Protocol（CDP）与 Orca 主题插件清单实现零侵入外观扩展，不包含 Orca 源码，不修改 Orca 二进制或 `app.asar`。
 

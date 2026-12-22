@@ -1,17 +1,18 @@
-# Orca Obsidian Prism（黑曜棱镜 · Orca 非官方社区适配版）
+# Orca Obsidian Prism（黑曜棱镜 · Orca 社区增强版）
 
 **简体中文** | [English](./README_EN.md)
 
 [![License: GPL-3.0-only](https://img.shields.io/badge/License-GPL--3.0--only-blue.svg)](./LICENSE)
+[![Based on: Tisu769871669/orca-obsidian-prism](https://img.shields.io/badge/Based%20on-Tisu769871669%2Forca--obsidian--prism-f59e0b.svg)](https://github.com/Tisu769871669/orca-obsidian-prism)
 [![Upstream: RMvdesi/obsidian-prism](https://img.shields.io/badge/Upstream-RMvdesi%2Fobsidian--prism-8b5cf6.svg)](https://github.com/RMvdesi/obsidian-prism)
 [![Target: stablyai/orca](https://img.shields.io/badge/Target-stablyai%2Forca%20(MIT)-0ea5e9.svg)](https://github.com/stablyai/orca)
 [![Node.js](https://img.shields.io/badge/Node.js-%3E%3D22.0.0-22c55e.svg)](https://nodejs.org/)
 
-> **非官方社区适配与非背书声明（Non-Affiliation & Non-Endorsement）**
+> **项目来源与非背书声明（Origin, Attribution & Non-Endorsement）**
 >
-> 本项目是由社区维护的 **[Obsidian Prism (`RMvdesi/obsidian-prism`)](https://github.com/RMvdesi/obsidian-prism)** 面向 **[Orca (`stablyai/orca`)](https://github.com/stablyai/orca)** 桌面客户端的**非官方移植与适配套件**，遵循 **GNU General Public License v3.0 only (`GPL-3.0-only`)** 开源发布。
+> 本仓库（`ChibaRie/OrcaObsidianPrism`）是基于 **[Tisu769871669/orca-obsidian-prism](https://github.com/Tisu769871669/orca-obsidian-prism)**（`v2.7.1`，由社区维护者 `Tisu769871669` 将 **[Obsidian Prism (`RMvdesi/obsidian-prism`)](https://github.com/RMvdesi/obsidian-prism)** 移植到 **[Orca (`stablyai/orca`)](https://github.com/stablyai/orca)** 的初版非官方适配套件）进行**持续改进与功能扩展的独立维护版本**，并借鉴移植了 **[XiGuaOhh/codex-prism](https://github.com/XiGuaOhh/codex-prism)** 的壁纸画廊、Windows Wallpaper Engine 与 Prism Dock 交互设计，整体严格遵循 **GNU General Public License v3.0 only (`GPL-3.0-only`)** 开源发布。
 >
-> 本项目与上游项目 **Obsidian Prism** 及其原作者 **RMvdesi** 无官方隶属、授权或背书关系；与 **Stably AI / Orca** 官方亦无隶属或背书关系。所有核心光学、物理与 WebGL2 渲染引擎均完整保留上游原文件及版权声明（详见 [NOTICE](./NOTICE) 与 [THIRD_PARTY_NOTICES.md](./THIRD_PARTY_NOTICES.md)）。
+> 本项目与上游项目 **Tisu769871669/orca-obsidian-prism**、**RMvdesi/obsidian-prism**、**XiGuaOhh/codex-prism** 及 **Stably AI / Orca** 官方均无隶属、授权或背书关系。所有 `vendor/` 核心光学、物理与 WebGL2 渲染引擎均逐字节保留上游原文件及版权声明（详见 [NOTICE](./NOTICE) 与 [THIRD_PARTY_NOTICES.md](./THIRD_PARTY_NOTICES.md)）。
 
 ---
 
@@ -57,10 +58,18 @@
   - 默认纯本地只读模式，**不向任何硬编码私有服务器发请求**；
   - 安装仅向本地 Orca 快捷方式追加 `--remote-debugging-port=0` 并备份原始参数，卸载时 100% 原样还原。
 
-### 4. 壁纸画廊、Wallpaper Engine 与 Prism Dock（`ChibaRie/OrcaObsidianPrism` 扩展）
-- **壁纸画廊与智能取色**：支持内置 `Prism-Spectrum` 动态视频壁纸、6 套离线程序化风景壁纸、本地图片/视频导入（最多 16 项、缩略图缓存、收藏与最近记录）以及 4 阶可读强调色自动取色。
-- **Windows Wallpaper Engine 集成**：自动扫描本机 Steam 创意工坊（`431960`）与 `projects/myprojects` 壁纸库，支持视频 / WebM 大文件流式窗口播放、场景帧采集与独立音轨开关。
-- **对话区壁纸穿透 + 矩阵字符波纹叠加**：壁纸无缝透出对话画布与 Windows 原生最小化 / 窗口化 / 关闭标题栏按钮区域，并与矩阵字符波纹形成清晰叠层；同时提供沉浸式标题栏（通透 / 磨砂 / 沉浸）、液态玻璃折射、气泡材质、自定义界面/代码字体、智能节能、全宽宠物舞台与 Shadow DOM **Prism Dock** 侧栏控制台。
+### 4. 相较于 `Tisu769871669/orca-obsidian-prism` 的改进与新增特性
+本仓库在完整保留 [`Tisu769871669/orca-obsidian-prism`](https://github.com/Tisu769871669/orca-obsidian-prism) 全部光学材质、周期表、推理滑块、遥测与桌宠能力的基础上，重点新增与修复了以下能力：
+- **Shadow DOM Prism Dock 侧栏控制台**：升级为隔离样式的五分区侧栏抽屉（外观 / 壁纸 / 动效 / 伙伴 / 系统），支持图钉固定并自动避让正文区域。
+- **壁纸画廊与智能取色**：支持内置 `Prism-Spectrum` 动态视频壁纸、6 套离线程序化风景壁纸（极光湾 / 晚霞 / 月海 / 雾岚 / 暖沙 / 碧湖）、本地图片/视频导入（最多 16 项、缩略图缓存、收藏与最近记录）以及基于环形色相直方图的 4 阶可读强调色自动取色。
+- **Windows Wallpaper Engine 集成**：自动扫描本机 Steam 创意工坊（`431960`）与 `projects/myprojects` 壁纸库，支持分类筛选、原视频 / WebM 大文件流式窗口播放、场景帧采集、独立音轨开关以及插件包热重载后的自动续播。
+- **全界面壁纸穿透与矩阵字符波纹叠加**：
+  - 解决 Orca 工作区壳层（`[data-workspace-shell-content]::before`）与顶部标签条遮挡壁纸的问题，实现对话画布壁纸背景与矩阵字符波纹的清晰全息叠层；
+  - 接入 Orca 原生 `window.api.ui.syncWindowChrome`，使 Windows 右上角最小化 / 窗口化 / 关闭按钮区域同样无缝透出动态壁纸。
+- **沉浸式标题栏、液态玻璃与视觉精调**：提供通透 / 磨砂 / 沉浸三档标题栏、Composer 液态玻璃折射与指针高光、棱镜 / 柔雾 / 经典气泡材质、自定义界面/代码字体、连字开关与多档智能节能降级。
+- **布局与交互修复**：
+  - 标题栏 `Prism` 控制胶囊改为按实测锚点动态避让右上角原生按钮（修复与右侧边栏开关重叠问题）；
+  - 像素宠物停靠输入框顶部时取消 `740px` 硬宽上限，与输入框 `1:1` 等宽，支持宠物自由行走与拖拽至输入框最右侧边界。
 
 ---
 
@@ -172,9 +181,10 @@ node ./scripts/sync-upstream.mjs --check --upstream-dir <上游本地目录>
     ├── restart-orca.mjs             # 以 CDP 参数优雅重启 Orca
     ├── local.config.example.json    # 可选远端遥测配置模板
     ├── upstream-lock.json           # 上游 vendor 模块哈希锁文件
+    ├── assets/spectrum/             # 内置 Prism-Spectrum 动态视频壁纸与封面
     ├── scripts/sync-upstream.mjs    # 上游差异分级与自动门禁同步工具
-    ├── src/                         # Orca 适配层、CDP 客户端、守护进程与光学桥接
-    ├── tests/                       # 单元测试与端到端校验脚本
+    ├── src/                         # Orca 适配层、CDP 客户端、壁纸/WE 引擎、Prism Dock 与光学桥接
+    ├── tests/                       # 17 套单元测试与端到端校验脚本
     └── vendor/                      # 上游 RMvdesi/obsidian-prism 原始渲染与物理引擎
 ```
 
