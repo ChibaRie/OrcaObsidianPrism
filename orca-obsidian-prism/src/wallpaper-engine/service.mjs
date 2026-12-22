@@ -47,6 +47,7 @@ export function createEngine(
     if (!old) return;
     old.stopped = true;
     old.abort.abort();
+    seen.delete(old.entry);
     await Promise.race([old.done, wait(6000, undefined, { ref: false })]);
   }
 

@@ -133,3 +133,48 @@ test('WebM VP9+Opus 默认帧周期解析（大文件流式窗口快路径）', 
   assert.ok(period > 0.016 && period < 0.017, `应解析出 ~1/60s 帧周期，实际: ${period}`);
   assert.equal(framePeriod(header, 10 * 1024 * 1024), 0, '小于 256MB 的文件应走原生播放');
 });
+
+test('服务 stop() 清理已见会话标记，支持热重载后自动重新挂接 Wallpaper Engine', async (t) => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'orca-we-reattach-'));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  fs.writeFileSync(path.join(root, 'wallpaper-engine.json'), JSON.stringify({ on: true, mode: 'eco', uid: 'item-1' }));
+
+  let scans = 0;
+  const eng = createEngine(root, {
+    platform: 'win32',
+    scan: async () => {
+      scans += 1;
+      return [{ id: 'item-1', title: 'Test', kind: 'video', file: 'demo.mp4', audio: false }];
+    },
+    isRunning: async () => false,
+  });
+
+  let readCalls = 0;
+  const entry = {
+    ready: true,
+    session: {
+      closed: false,
+      evaluate: async (expr) => {
+        if (expr.includes('__orcaPrismEnginePanel?.read')) {
+          readCalls += 1;
+          // 保持挂起直至 stop() 中止，验证 stop() 后重新 attach 会再次扫描并挂载
+          await new Promise((r) => setTimeout(r, 80));
+          return { revision: 0, on: false, available: true, mode: 'eco', uid: 'item-1', audible: false };
+        }
+        return true;
+      },
+    },
+  };
+
+  eng.attach(entry);
+  await new Promise((r) => setTimeout(r, 40));
+  assert.equal(scans, 1);
+  await eng.stop();
+
+  // 热重载后再次对同一 entry 调用 attach()，应能顺利重新进入扫描与挂载
+  eng.attach(entry);
+  await new Promise((r) => setTimeout(r, 40));
+  assert.equal(scans, 2);
+  assert.ok(readCalls >= 1);
+  await eng.stop();
+});

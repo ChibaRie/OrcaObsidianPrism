@@ -675,6 +675,7 @@ export async function syncOnce({ keepSession = true, service = quotaService } = 
       const pageHash = keepSession && await evaluate(client, 'window.__orcaPrismBundleHash');
 
       if (pageHash !== bundle.hash) {
+        if (keepSession) await wallpaperEngineService.stop();
         const payload = await getTelemetry();
         await evaluate(client, buildInjectionBundle({ bundle, telemetry: payload }));
         session.telemetryPushed = true;
