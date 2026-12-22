@@ -3705,6 +3705,38 @@
     }
   }
 
+  let lastWindowChromeKey = '';
+  let windowChromeResyncTimer = 0;
+
+  function syncNativeTitleBarOverlay(force = false) {
+    if (destroyed) return;
+    const ui = window.api?.ui;
+    if (!ui || ui.hasNativeTitleBarOverlay !== true || typeof ui.syncWindowChrome !== 'function') return;
+    const zoomLevel = typeof ui.getZoomLevel === 'function' ? Number(ui.getZoomLevel()) : 0;
+    const zoomFactor = Number.isFinite(zoomLevel) ? Math.pow(1.2, zoomLevel) : 1;
+    const dark = Boolean(effectiveSurface.dark);
+    const wpActive = Boolean(config.enabled) && html.getAttribute('data-orca-prism-wallpaper') === '1';
+    // Windows Electron titleBarOverlay 把 alpha=0 (#00000000) 视为未设置而回落实色底；
+    // 使用 alpha=1/255 (#00000001 / #ffffff01) 可让最小化/窗口化/关闭按钮区域完全透出壁纸背景。
+    const color = wpActive ? (dark ? '#00000001' : '#ffffff01') : dark ? '#0e0e11' : '#f4f7fb';
+    const symbolColor = dark ? '#f2f2f5' : '#18181b';
+    const key = `${zoomFactor.toFixed(3)}|${color}|${symbolColor}`;
+    if (!force && key === lastWindowChromeKey) return;
+    lastWindowChromeKey = key;
+    try {
+      ui.syncWindowChrome(zoomFactor, { color, symbolColor });
+    } catch {}
+  }
+
+  function scheduleNativeTitleBarOverlaySync() {
+    if (destroyed || !config.enabled || html.getAttribute('data-orca-prism-wallpaper') !== '1') return;
+    if (windowChromeResyncTimer) clearTimeout(windowChromeResyncTimer);
+    windowChromeResyncTimer = setTimeout(() => {
+      windowChromeResyncTimer = 0;
+      syncNativeTitleBarOverlay(true);
+    }, 90);
+  }
+
   function syncWallpaperAndColor() {
     if (destroyed) return;
     if (!config.wallpaper || typeof config.wallpaper !== 'object') {
@@ -3713,6 +3745,8 @@
     wallpaperRuntime?.apply?.(config);
     const shouldTint = Boolean(config.enabled && config.autoTint !== false && config.accentTone === 'follow' && wallpaperRuntime?.media);
     wallpaperColorSampler?.apply?.(wallpaperRuntime?.media || null, shouldTint);
+    syncNativeTitleBarOverlay();
+    scheduleNativeTitleBarOverlaySync();
   }
 
   function syncCtrlResizeTargets() {
@@ -4448,6 +4482,7 @@
       popObsIdentityHint = false;
       syncPopupAvoidance();
       positionControlPill();
+      scheduleNativeTitleBarOverlaySync();
       if (config.enabled) {
         const nextComposer = scanOrcaComposerBoxes();
         if (nextComposer !== currentComposerEl || identityHint) {
@@ -4519,6 +4554,7 @@
       positionControlPill();
       positionMascotStage();
       syncPopupAvoidance();
+      scheduleNativeTitleBarOverlaySync();
     }
   };
   let wpScrollTimer = 0;
@@ -4548,12 +4584,26 @@
     }
   };
   window.addEventListener('resize', onWindowResize, { passive: true });
+  const wco = typeof navigator !== 'undefined' ? navigator.windowControlsOverlay : null;
+  const onWcoGeometryChange = () => {
+    if (!destroyed) {
+      positionControlPill();
+      scheduleNativeTitleBarOverlaySync();
+    }
+  };
+  try {
+    wco?.addEventListener?.('geometrychange', onWcoGeometryChange);
+  } catch {}
   doc.addEventListener('scroll', onDocScroll, { passive: true, capture: true });
   doc.addEventListener('input', onDocInputForPower, { passive: true, capture: true });
 
   cleanups.push(() => {
     clearTimeout(wpScrollTimer);
     clearTimeout(wpTypeTimer);
+    if (windowChromeResyncTimer) {
+      clearTimeout(windowChromeResyncTimer);
+      windowChromeResyncTimer = 0;
+    }
     if (popObsTimer) {
       clearTimeout(popObsTimer);
       popObsTimer = 0;
@@ -4561,6 +4611,9 @@
     popObserver.disconnect();
     clearInterval(syncTimer);
     window.removeEventListener('resize', onWindowResize);
+    try {
+      wco?.removeEventListener?.('geometrychange', onWcoGeometryChange);
+    } catch {}
     doc.removeEventListener('scroll', onDocScroll, { capture: true });
     doc.removeEventListener('input', onDocInputForPower, { capture: true });
   });

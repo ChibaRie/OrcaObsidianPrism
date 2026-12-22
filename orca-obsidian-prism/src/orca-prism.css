@@ -2554,23 +2554,36 @@ html[data-orca-prism="1"][data-orca-prism-wallpaper="1"] #orca-prism-aura-layer 
 /* ----------------------------------------------------------------------------
  * 11. 沉浸式标题栏（通透 / 磨砂 / 沉浸）、液态玻璃、气泡材质、自定义字体与节能降级
  * ---------------------------------------------------------------------------- */
+html[data-orca-prism="1"][data-orca-prism-wallpaper="1"] #root [data-tab-group-strip-id][data-shell-top-strip],
+html[data-orca-prism="1"][data-orca-prism-wallpaper="1"] #root [data-creation-tab-strip] {
+  background: color-mix(in srgb, var(--op-wp-side-bg, #09090b) calc(var(--op-wp-panel-alpha, 0.56) * 100%), transparent) !important;
+  border-bottom-color: color-mix(in srgb, var(--op-surface-border) 55%, transparent) !important;
+}
 html[data-orca-prism="1"][data-orca-prism-title-style] #root .titlebar-left,
 html[data-orca-prism="1"][data-orca-prism-title-style] #root .right-sidebar-header-inset,
-html[data-orca-prism="1"][data-orca-prism-title-style] #root .titlebar {
+html[data-orca-prism="1"][data-orca-prism-title-style] #root .titlebar,
+html[data-orca-prism="1"][data-orca-prism-title-style] #root [data-tab-group-strip-id][data-shell-top-strip],
+html[data-orca-prism="1"][data-orca-prism-title-style] #root [data-creation-tab-strip] {
   background: transparent !important;
   border-bottom-color: color-mix(in srgb, var(--op-surface-border) 55%, transparent) !important;
 }
 html[data-orca-prism="1"][data-orca-prism-title-style="clear"] #root .titlebar-left,
-html[data-orca-prism="1"][data-orca-prism-title-style="clear"] #root .right-sidebar-header-inset {
+html[data-orca-prism="1"][data-orca-prism-title-style="clear"] #root .right-sidebar-header-inset,
+html[data-orca-prism="1"][data-orca-prism-title-style="clear"] #root [data-tab-group-strip-id][data-shell-top-strip],
+html[data-orca-prism="1"][data-orca-prism-title-style="clear"] #root [data-creation-tab-strip] {
   background: linear-gradient(to bottom, color-mix(in srgb, var(--op-wp-side-bg, #09090b) 18%, transparent), transparent) !important;
 }
 html[data-orca-prism="1"][data-orca-prism-title-style="mist"] #root .titlebar-left,
-html[data-orca-prism="1"][data-orca-prism-title-style="mist"] #root .right-sidebar-header-inset {
+html[data-orca-prism="1"][data-orca-prism-title-style="mist"] #root .right-sidebar-header-inset,
+html[data-orca-prism="1"][data-orca-prism-title-style="mist"] #root [data-tab-group-strip-id][data-shell-top-strip],
+html[data-orca-prism="1"][data-orca-prism-title-style="mist"] #root [data-creation-tab-strip] {
   background: color-mix(in srgb, var(--op-wp-side-bg, #09090b) 44%, transparent) !important;
   backdrop-filter: blur(14px) saturate(1.15);
 }
 html[data-orca-prism="1"][data-orca-prism-title-style="veil"] #root .titlebar-left,
-html[data-orca-prism="1"][data-orca-prism-title-style="veil"] #root .right-sidebar-header-inset {
+html[data-orca-prism="1"][data-orca-prism-title-style="veil"] #root .right-sidebar-header-inset,
+html[data-orca-prism="1"][data-orca-prism-title-style="veil"] #root [data-tab-group-strip-id][data-shell-top-strip],
+html[data-orca-prism="1"][data-orca-prism-title-style="veil"] #root [data-creation-tab-strip] {
   background: linear-gradient(to bottom, color-mix(in srgb, var(--op-wp-side-bg, #09090b) 52%, transparent), color-mix(in srgb, var(--op-wp-side-bg, #09090b) 16%, transparent)) !important;
   transition: opacity 150ms ease;
 }

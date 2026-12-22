@@ -17,7 +17,13 @@ test('样式契约：沉浸式标题栏、液态玻璃、气泡材质、自定�
   assert.match(css, /data-orca-prism-title-style="clear"/);
   assert.match(css, /data-orca-prism-title-style="mist"/);
   assert.match(css, /data-orca-prism-title-style="veil"/);
+  assert.match(css, /\[data-tab-group-strip-id\]\[data-shell-top-strip\]/);
   assert.match(css, /data-orca-prism-liquid-glass="1"/);
+
+  const runtime = fs.readFileSync(new URL('../src/orca-runtime.js', import.meta.url), 'utf8');
+  assert.match(runtime, /hasNativeTitleBarOverlay/);
+  assert.match(runtime, /syncWindowChrome/);
+  assert.match(runtime, /#00000001/);
   assert.match(css, /url\("#orca-prism-lens"\)/);
   assert.match(css, /data-orca-prism-bubble="prism"/);
   assert.match(css, /data-orca-prism-bubble="aura"/);
