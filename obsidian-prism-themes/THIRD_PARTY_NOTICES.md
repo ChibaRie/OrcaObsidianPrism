@@ -1,6 +1,6 @@
 # Third-Party Notices / 第三方开源组件与上游归属声明（Orca 主题套件）
 
-> `obsidian-prism-themes` 为 [Tisu769871669/orca-obsidian-prism](https://github.com/Tisu769871669/orca-obsidian-prism) 的 Orca 原生数据主题插件子目录，由 `Tisu769871669` 于 **2026-12-03** 基于 `RMvdesi/obsidian-prism` (`v1.0.9-beta.2`, `GPL-3.0-only`) 色彩令牌适配生成，与 RMvdesi 及 Stably AI 无官方背书关系。
+> `obsidian-prism-themes` 为 [ChibaRie/OrcaObsidianPrism](https://github.com/ChibaRie/OrcaObsidianPrism) 的 Orca 原生数据主题插件子目录，基于 [Tisu769871669/orca-obsidian-prism](https://github.com/Tisu769871669/orca-obsidian-prism)（2026-12-03 初版）与 `RMvdesi/obsidian-prism` (`v1.0.9-beta.2`, `GPL-3.0-only`) 色彩令牌持续改进维护，与 Tisu769871669、RMvdesi 及 Stably AI 无官方背书关系。
 
 --- BEGIN UPSTREAM GPL NOTICE ---
 # Third-Party Open Source Notices & Upstream Credits

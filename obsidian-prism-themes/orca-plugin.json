@@ -1,21 +1,26 @@
 {
   "manifestVersion": 2,
   "id": "obsidian-prism-themes",
-  "name": "Obsidian Prism for Orca (非官方社区主题套件)",
-  "version": "2.1.0",
+  "publisher": "chibarie",
+  "name": "Orca Obsidian Prism · 黑曜棱镜主题套件",
+  "version": "2.2.0",
   "execution": "data",
   "license": "GPL-3.0-only",
   "author": {
-    "name": "Tisu769871669 (Unofficial Orca Port; Original: RMvdesi)",
-    "url": "https://github.com/Tisu769871669/orca-obsidian-prism"
+    "name": "ChibaRie (Based on Tisu769871669/orca-obsidian-prism; Original: RMvdesi)",
+    "url": "https://github.com/ChibaRie/OrcaObsidianPrism"
   },
-  "repository": "https://github.com/Tisu769871669/orca-obsidian-prism",
-  "homepage": "https://github.com/Tisu769871669/orca-obsidian-prism",
-  "description": "基于开源项目 RMvdesi/obsidian-prism (GPL-3.0-only) 色彩令牌适配的 Orca 非官方社区主题套件，包含 6 套全量 79-Token UI、光学棱镜底纹、代码语法与 16 色终端主题（与 RMvdesi 及 Stably AI 无官方背书关系）。",
+  "repository": "https://github.com/ChibaRie/OrcaObsidianPrism",
+  "homepage": "https://github.com/ChibaRie/OrcaObsidianPrism",
+  "description": "Orca 黑曜棱镜主题套件：内置 6 套 79-Token UI 与 16 色终端主题，可配合同仓 Prism Dock、壁纸画廊与 Wallpaper Engine 光学套件使用（基于 Tisu769871669/orca-obsidian-prism 与 RMvdesi/obsidian-prism 改进，GPL-3.0-only）。",
   "engines": {
     "orca": ">=1.4.246"
   },
   "capabilities": [],
+  "cover": {
+    "path": "images/cover.png",
+    "alt": "Orca Obsidian Prism preview featuring aurora spectrum wallpaper, matrix character ripples, frosted glass chat, and Shadow DOM Prism Dock"
+  },
   "contributes": {
     "themes": [
       {

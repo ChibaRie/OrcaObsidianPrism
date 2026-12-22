@@ -1,13 +1,13 @@
 Obsidian Prism Themes for Orca — Unofficial Community Theme Pack (非官方社区主题套件)
 ================================================================================
 
-Port Maintainer / 移植维护者: Tisu769871669 (https://github.com/Tisu769871669/orca-obsidian-prism)
+Port Maintainer / 维护者: ChibaRie (https://github.com/ChibaRie/OrcaObsidianPrism) — derived from Tisu769871669/orca-obsidian-prism (https://github.com/Tisu769871669/orca-obsidian-prism)
 License / 开源协议: GNU General Public License v3.0 only (GPL-3.0-only, 完整协议见 LICENSE)
 Modification & Release Notice (GPL-3.0 Sections 5(a) & 7(b)-(e)):
-  - Date of Modification / 修改日期: 2026-12-03
-  - Upstream Baseline / 上游基线: RMvdesi/obsidian-prism v1.0.9-beta.2 (commit bf64fdc9ce, GPL-3.0-only)
+  - Date of Modification / 修改日期: 2026-12-22 (v2.2.0; initial Orca theme pack 2026-12-03 by Tisu769871669)
+  - Upstream Baseline / 上游基线: Tisu769871669/orca-obsidian-prism & RMvdesi/obsidian-prism v1.0.9-beta.2 (commit bf64fdc9ce, GPL-3.0-only)
   - Scope of Changes / 改动说明: 基于上游色彩令牌适配生成 Orca 原生 79-Token UI 主题、
-    16 色终端主题与 orca-plugin.json 插件清单。
+    16 色终端主题与 orca-plugin.json 插件清单，并补充独立仓库元数据与插件封面预览图。
 
 Non-Affiliation & Non-Endorsement Disclaimer / 非官方与非背书声明:
   本主题套件为非官方社区适配版本，与 RMvdesi/obsidian-prism 及 Stably AI / Orca 官方无隶属或背书关系。
