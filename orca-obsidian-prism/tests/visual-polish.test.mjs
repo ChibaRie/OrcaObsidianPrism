@@ -54,6 +54,10 @@ test('Orca 插件清单资产契约：根目录与主题目录清单的全部图
     const baseDir = path.dirname(manifestPath);
     const data = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
     versions.add(data.version);
+    assert.ok(!/^orca\b/i.test(data.name || ''), `插件显示名不可以 Orca 开头: ${data.name}`);
+    assert.ok(!/official\s+orca/i.test(data.name || ''), `插件显示名不可含 Official Orca: ${data.name}`);
+    assert.ok(!/^(orca|official|anthropic|openai|github|stablyai)/i.test(data.id || ''), `插件 id 不可使用保留前缀: ${data.id}`);
+    assert.ok(!/^(orca|official|anthropic|openai|github|stablyai)/i.test(data.publisher || ''), `publisher 不可使用保留前缀: ${data.publisher}`);
     if (data.icon) assert.ok(fs.existsSync(path.join(baseDir, data.icon)), `缺少 icon: ${data.icon}`);
     if (data.cover?.path) {
       assert.ok(fs.existsSync(path.join(baseDir, data.cover.path)), `缺少 cover: ${data.cover.path}`);
