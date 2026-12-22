@@ -21,6 +21,16 @@
     "path": "obsidian-prism-themes/images/cover.png",
     "alt": "Orca Obsidian Prism preview featuring aurora spectrum wallpaper, matrix character ripples, frosted glass chat, and Shadow DOM Prism Dock"
   },
+  "screenshots": [
+    {
+      "path": "docs/images/hero-showcase.png",
+      "alt": "Orca Obsidian Prism workspace with Prism-Spectrum aurora wallpaper, matrix character ripples, frosted glass chat, and Wallpaper Studio"
+    },
+    {
+      "path": "docs/images/screenshot-appearance.png",
+      "alt": "Orca Obsidian Prism workspace showing the Prism Dock Appearance tab with 6 optical themes, immersive titlebar, smart tint, and liquid glass"
+    }
+  ],
   "contributes": {
     "themes": [
       {
