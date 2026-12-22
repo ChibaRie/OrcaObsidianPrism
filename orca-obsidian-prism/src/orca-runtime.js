@@ -3687,6 +3687,7 @@
   let wallpaperRuntime = null;
   let wallpaperColorSampler = null;
   let liquidGlassController = null;
+  let usageHeatmapStore = null;
   let wallpaperThumbs = G.__orcaPrismWallpaperThumbs && typeof G.__orcaPrismWallpaperThumbs === 'object'
     ? { ...G.__orcaPrismWallpaperThumbs }
     : {};
@@ -4248,6 +4249,16 @@
     });
   }
 
+  if (G.__orcaPrismUsageHeatmap?.createHeatmapStore) {
+    usageHeatmapStore = G.__orcaPrismUsageHeatmap.createHeatmapStore({
+      onChange: () => {
+        try {
+          G.__orcaPrismOnDockThemeRefresh?.();
+        } catch {}
+      },
+    });
+  }
+
   if (G.__orcaPrismLiquidGlass?.createLiquidGlassController) {
     liquidGlassController = G.__orcaPrismLiquidGlass.createLiquidGlassController({
       doc,
@@ -4394,6 +4405,9 @@
     }
 
     const liveData = collectLiveTelemetry(currentComposerEl);
+    if (usageHeatmapStore && liveData?.sessionKey && liveData?.usedTokens > 0) {
+      usageHeatmapStore.observeUsage(liveData.sessionKey, liveData.usedTokens);
+    }
     syncModelBadgeAndTelemetryStrip(currentComposerEl);
     periodicBridge?.sync?.();
     effortBridge?.sync?.(currentComposerEl);
