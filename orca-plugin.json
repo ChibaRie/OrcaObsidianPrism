@@ -1,0 +1,91 @@
+{
+  "manifestVersion": 2,
+  "id": "obsidian-prism-themes",
+  "publisher": "chibarie",
+  "name": "Orca Obsidian Prism · 黑曜棱镜主题套件",
+  "version": "2.2.0",
+  "execution": "data",
+  "license": "GPL-3.0-only",
+  "author": {
+    "name": "ChibaRie (Based on Tisu769871669/orca-obsidian-prism; Original: RMvdesi)",
+    "url": "https://github.com/ChibaRie/OrcaObsidianPrism"
+  },
+  "repository": "https://github.com/ChibaRie/OrcaObsidianPrism",
+  "homepage": "https://github.com/ChibaRie/OrcaObsidianPrism",
+  "description": "Orca 黑曜棱镜主题套件：内置 6 套 79-Token UI 与 16 色终端主题，可配合同仓 Prism Dock、壁纸画廊与 Wallpaper Engine 光学套件使用（基于 Tisu769871669/orca-obsidian-prism 与 RMvdesi/obsidian-prism 改进，GPL-3.0-only）。",
+  "engines": {
+    "orca": ">=1.4.246"
+  },
+  "capabilities": [],
+  "cover": {
+    "path": "obsidian-prism-themes/images/cover.png",
+    "alt": "Orca Obsidian Prism preview featuring aurora spectrum wallpaper, matrix character ripples, frosted glass chat, and Shadow DOM Prism Dock"
+  },
+  "contributes": {
+    "themes": [
+      {
+        "id": "prism-obsidian",
+        "title": "Obsidian Prism · 深空黑曜 (Obsidian Dark)",
+        "path": "obsidian-prism-themes/themes/prism-obsidian.json"
+      },
+      {
+        "id": "prism-warm",
+        "title": "Obsidian Prism · 暖炭玄岩 (Warm Charcoal)",
+        "path": "obsidian-prism-themes/themes/prism-warm.json"
+      },
+      {
+        "id": "prism-titanium",
+        "title": "Obsidian Prism · 钛晶深蓝 (Titanium Dark)",
+        "path": "obsidian-prism-themes/themes/prism-titanium.json"
+      },
+      {
+        "id": "prism-crystal",
+        "title": "Obsidian Prism · 白昼冷晶 (Daylight Crystal)",
+        "path": "obsidian-prism-themes/themes/prism-crystal.json"
+      },
+      {
+        "id": "prism-alabaster",
+        "title": "Obsidian Prism · 暖白画册 (Warm Alabaster)",
+        "path": "obsidian-prism-themes/themes/prism-alabaster.json"
+      },
+      {
+        "id": "prism-nebula",
+        "title": "Obsidian Prism · 星云钛白 (Titanium Nebula)",
+        "path": "obsidian-prism-themes/themes/prism-nebula.json"
+      }
+    ],
+    "terminalThemes": [
+      {
+        "id": "prism-obsidian",
+        "title": "Obsidian Prism · 深空黑曜 (Obsidian Dark)",
+        "path": "obsidian-prism-themes/terminal/prism-obsidian.json"
+      },
+      {
+        "id": "prism-warm",
+        "title": "Obsidian Prism · 暖炭玄岩 (Warm Charcoal)",
+        "path": "obsidian-prism-themes/terminal/prism-warm.json"
+      },
+      {
+        "id": "prism-titanium",
+        "title": "Obsidian Prism · 钛晶深蓝 (Titanium Dark)",
+        "path": "obsidian-prism-themes/terminal/prism-titanium.json"
+      },
+      {
+        "id": "prism-crystal",
+        "title": "Obsidian Prism · 白昼冷晶 (Daylight Crystal)",
+        "path": "obsidian-prism-themes/terminal/prism-crystal.json"
+      },
+      {
+        "id": "prism-alabaster",
+        "title": "Obsidian Prism · 暖白画册 (Warm Alabaster)",
+        "path": "obsidian-prism-themes/terminal/prism-alabaster.json"
+      },
+      {
+        "id": "prism-nebula",
+        "title": "Obsidian Prism · 星云钛白 (Titanium Nebula)",
+        "path": "obsidian-prism-themes/terminal/prism-nebula.json"
+      }
+    ]
+  },
+  "icon": "obsidian-prism-themes/icon.png"
+}

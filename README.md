@@ -147,7 +147,23 @@ flowchart LR
 
 ## 快速开始
 
-### 一、安装光学皮肤与动效守护套件（`orca-obsidian-prism/`）
+### 一、在 Orca 中通过 Git URL 一键安装原生主题插件（推荐）
+
+无需手动克隆或复制目录，直接在 Orca 内即可安装 6 套 UI 主题与 16 色终端主题：
+
+1. 打开 Orca **设置 → 插件**（快捷键 `Ctrl + Shift + Y`）。
+2. 点击右上角 **`+ 添加插件`**，在弹窗中切换到 **`Git URL`** 标签页。
+3. 粘贴本仓库地址并点击 **继续**，随后启用 **`Orca Obsidian Prism · 黑曜棱镜主题套件`** 即可：
+
+```text
+https://github.com/ChibaRie/OrcaObsidianPrism
+```
+
+> 也可以克隆仓库后在 **`本地文件夹`** 标签页中选择仓库根目录或 [`obsidian-prism-themes/`](./obsidian-prism-themes) 目录进行本地安装。
+
+### 二、安装完整光学皮肤、壁纸画廊与动效守护套件（`orca-obsidian-prism/`）
+
+如需完整的 **Shadow DOM Prism Dock、壁纸画廊、本机 Wallpaper Engine、对话区壁纸 + 矩阵字符波纹叠加、Windows 标题栏按钮透明、2D/3D 元素周期表、星空推理滑块、液态玻璃与像素桌宠** 体验，请运行守护套件安装脚本：
 
 ```bash
 git clone https://github.com/ChibaRie/OrcaObsidianPrism.git
@@ -175,10 +191,6 @@ npm run daemon
 # 一键彻底卸载（停止守护进程、清理窗口注入、删除自启脚本并 100% 还原快捷方式原始参数）
 npm run uninstall:skin
 ```
-
-### 二、安装 Orca 原生主题插件（`obsidian-prism-themes/`）
-
-将仓库内的 [`obsidian-prism-themes/`](./obsidian-prism-themes) 目录复制到你的 Orca 插件目录，或在 Orca 插件设置中以本地插件方式加载，随后在主题设置中任选一套 `Obsidian Prism` UI 主题与终端主题即可。
 
 ---
 
@@ -251,6 +263,7 @@ node ./scripts/sync-upstream.mjs --check --upstream-dir <上游本地目录>
 ├── THIRD_PARTY_NOTICES.md           # 第三方开源组件与上游归属声明全文
 ├── README.md                        # 中文说明文档
 ├── README_EN.md                     # 英文说明文档
+├── orca-plugin.json                 # 根目录 Orca 插件清单（支持插件页 Git URL 一键安装）
 ├── docs/images/                     # 零隐私 README 视觉预览图
 ├── obsidian-prism-themes/           # Orca 原生 6 套 UI 主题与 16 色终端主题插件
 │   ├── orca-plugin.json

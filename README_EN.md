@@ -145,7 +145,23 @@ flowchart LR
 
 ## Quick Start
 
-### 1. Install the Optical UI & Motion Suite (`orca-obsidian-prism/`)
+### 1. One-Click Install of Native Themes via Orca Git URL (Recommended)
+
+Install all 6 UI themes and 16-color terminal themes directly inside Orca without manual cloning:
+
+1. Open Orca **Settings → Plugins** (`Ctrl + Shift + Y`).
+2. Click **`+ Add Plugin`** in the top-right corner and switch to the **`Git URL`** tab.
+3. Paste the repository URL below, click **Continue**, and enable **`Orca Obsidian Prism · 黑曜棱镜主题套件`**:
+
+```text
+https://github.com/ChibaRie/OrcaObsidianPrism
+```
+
+> You can also install locally via the **`Local folder`** tab by pointing to the repository root or [`obsidian-prism-themes/`](./obsidian-prism-themes).
+
+### 2. Install the Full Optical UI, Wallpaper Studio & Motion Suite (`orca-obsidian-prism/`)
+
+For the full **Shadow DOM Prism Dock, Wallpaper Studio, local Wallpaper Engine integration, conversation wallpaper + matrix ripple overlay, transparent Windows titlebar controls, 2D/3D periodic model picker, starfield effort slider, liquid glass, and pixel mascots** experience:
 
 ```bash
 git clone https://github.com/ChibaRie/OrcaObsidianPrism.git
@@ -173,10 +189,6 @@ npm run daemon
 # Cleanly uninstall (stops daemon, tears down injected UI, removes startup script, restores shortcuts)
 npm run uninstall:skin
 ```
-
-### 2. Install the Native Orca Theme Pack (`obsidian-prism-themes/`)
-
-Copy [`obsidian-prism-themes/`](./obsidian-prism-themes) into your Orca plugins directory (or load it as a local plugin from Orca settings), then select any `Obsidian Prism` UI and terminal theme in Orca's theme switcher.
 
 ---
 
