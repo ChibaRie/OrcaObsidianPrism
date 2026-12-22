@@ -2183,8 +2183,8 @@ html[data-ag-cs-theme="dark"] .op-vial-quota-time[data-tone="error"] {
  * ---------------------------------------------------------------------------- */
 #orca-prism-ctrl-root {
   position: fixed;
-  top: 5px;
-  right: 148px;
+  top: var(--op-ctrl-top, 5px);
+  right: var(--op-ctrl-right, 148px);
   z-index: 9995;
   font-family: var(--font-sans, "Segoe UI Variable", "Microsoft YaHei UI", sans-serif);
   user-select: none;
@@ -2229,7 +2229,7 @@ html[data-ag-cs-theme="dark"] .op-vial-quota-time[data-tone="error"] {
 
 #orca-prism-ctrl-panel {
   position: absolute;
-  right: 0;
+  right: var(--op-ctrl-panel-right, 0px);
   top: 34px;
   width: 318px;
   max-height: min(82vh, 660px);

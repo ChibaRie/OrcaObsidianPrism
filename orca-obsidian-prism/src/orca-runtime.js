@@ -3598,6 +3598,71 @@
   let ctrlRootEl = null;
   let ctrlPanelEl = null;
   let ctrlFabEl = null;
+  let ctrlLayoutState = null;
+  let ctrlResizeObserver = null;
+  const ctrlObservedTargets = new Set();
+
+  function syncCtrlResizeTargets() {
+    if (!ctrlResizeObserver || destroyed) return;
+    const desired = new Set();
+    if (doc.body) desired.add(doc.body);
+    const candidates = [
+      doc.querySelector('.right-sidebar-header-inset'),
+      doc.querySelector('[data-right-sidebar-open]'),
+      doc.querySelector('.app-shell-frame'),
+      doc.querySelector('.titlebar'),
+    ];
+    for (let i = 0; i < candidates.length; i += 1) {
+      if (candidates[i]) desired.add(candidates[i]);
+    }
+    for (const el of ctrlObservedTargets) {
+      if (!desired.has(el) || !el.isConnected) {
+        try {
+          ctrlResizeObserver.unobserve(el);
+        } catch {}
+        ctrlObservedTargets.delete(el);
+      }
+    }
+    for (const el of desired) {
+      if (!ctrlObservedTargets.has(el)) {
+        try {
+          ctrlResizeObserver.observe(el);
+          ctrlObservedTargets.add(el);
+        } catch {}
+      }
+    }
+  }
+
+  function positionControlPill() {
+    if (destroyed || !ctrlRootEl || !ctrlRootEl.isConnected) return null;
+    if (config.showControlPill === false) return ctrlLayoutState;
+    const layoutApi = G.__orcaPrismControlPillLayout;
+    if (!layoutApi?.collectTitlebarMetrics || !layoutApi?.computeControlPillLayout) return ctrlLayoutState;
+
+    syncCtrlResizeTargets();
+
+    const metrics = layoutApi.collectTitlebarMetrics(doc, window, {
+      ignoreRootId: CTRL_ROOT_ID,
+      ctrlFabEl,
+      ctrlPanelEl,
+    });
+    const next = layoutApi.computeControlPillLayout(metrics);
+    if (!next) return ctrlLayoutState;
+
+    const prev = ctrlLayoutState;
+    if (
+      !prev ||
+      Math.abs(prev.right - next.right) >= 0.4 ||
+      Math.abs(prev.top - next.top) >= 0.4 ||
+      Math.abs(prev.panelRight - next.panelRight) >= 0.4
+    ) {
+      ctrlRootEl.style.setProperty('--op-ctrl-right', `${next.right}px`);
+      ctrlRootEl.style.setProperty('--op-ctrl-top', `${next.top}px`);
+      ctrlRootEl.style.setProperty('--op-ctrl-panel-right', `${next.panelRight}px`);
+    }
+    ctrlLayoutState = next;
+    return next;
+  }
 
   function flushPendingConfig() {
     if (destroyed || G.__orcaPrismPausePersist) return false;
@@ -3677,6 +3742,7 @@
 
     syncPopupAvoidance();
     syncControlPanelInputs();
+    positionControlPill();
     if (persist !== false) persistConfig();
   }
 
@@ -3879,6 +3945,7 @@
     fab.addEventListener('click', (e) => {
       e.stopPropagation();
       const open = panel.getAttribute('data-open') === '1';
+      if (!open) positionControlPill();
       panel.setAttribute('data-open', open ? '0' : '1');
       syncPopupAvoidance();
       if (!open && G.__agMotionEngine?.spring) {
@@ -3957,12 +4024,57 @@
     root.appendChild(fab);
     doc.body.appendChild(root);
 
+    let ctrlPosRaf = 0;
+    const scheduleControlPillPosition = () => {
+      if (destroyed || ctrlPosRaf) return;
+      ctrlPosRaf = requestAnimationFrame(() => {
+        ctrlPosRaf = 0;
+        if (!destroyed) positionControlPill();
+      });
+    };
+
+    if (typeof ResizeObserver === 'function') {
+      try {
+        ctrlResizeObserver = new ResizeObserver(scheduleControlPillPosition);
+      } catch {
+        ctrlResizeObserver = null;
+      }
+    }
+
+    const wco = window.navigator?.windowControlsOverlay;
+    const onWcoGeometryChange = () => scheduleControlPillPosition();
+    if (wco && typeof wco.addEventListener === 'function') {
+      try {
+        wco.addEventListener('geometrychange', onWcoGeometryChange);
+      } catch {}
+    }
+
+    positionControlPill();
+    scheduleControlPillPosition();
+
     cleanups.push(() => {
+      if (ctrlPosRaf) {
+        cancelAnimationFrame(ctrlPosRaf);
+        ctrlPosRaf = 0;
+      }
+      if (ctrlResizeObserver) {
+        try {
+          ctrlResizeObserver.disconnect();
+        } catch {}
+        ctrlResizeObserver = null;
+      }
+      ctrlObservedTargets.clear();
+      if (wco && typeof wco.removeEventListener === 'function') {
+        try {
+          wco.removeEventListener('geometrychange', onWcoGeometryChange);
+        } catch {}
+      }
       doc.removeEventListener('click', onDocClick, true);
       root.remove();
       ctrlRootEl = null;
       ctrlPanelEl = null;
       ctrlFabEl = null;
+      ctrlLayoutState = null;
     });
   }
 
@@ -4069,6 +4181,7 @@
       const identityHint = popObsIdentityHint;
       popObsIdentityHint = false;
       syncPopupAvoidance();
+      positionControlPill();
       if (config.enabled) {
         const nextComposer = scanOrcaComposerBoxes();
         if (nextComposer !== currentComposerEl || identityHint) {
@@ -4106,6 +4219,7 @@
         rimController?.rescanNow?.();
       }
     }
+    positionControlPill();
     if (!config.enabled) return;
 
     const nextComposer = scanOrcaComposerBoxes();
@@ -4133,14 +4247,21 @@
     }
   }, 650);
 
-  const onResizeOrScroll = () => {
+  const onWindowResize = () => {
+    if (!destroyed) {
+      positionControlPill();
+      positionMascotStage();
+      syncPopupAvoidance();
+    }
+  };
+  const onDocScroll = () => {
     if (!destroyed) {
       positionMascotStage();
       syncPopupAvoidance();
     }
   };
-  window.addEventListener('resize', onResizeOrScroll, { passive: true });
-  doc.addEventListener('scroll', onResizeOrScroll, { passive: true, capture: true });
+  window.addEventListener('resize', onWindowResize, { passive: true });
+  doc.addEventListener('scroll', onDocScroll, { passive: true, capture: true });
 
   cleanups.push(() => {
     if (popObsTimer) {
@@ -4149,8 +4270,8 @@
     }
     popObserver.disconnect();
     clearInterval(syncTimer);
-    window.removeEventListener('resize', onResizeOrScroll);
-    doc.removeEventListener('scroll', onResizeOrScroll, { capture: true });
+    window.removeEventListener('resize', onWindowResize);
+    doc.removeEventListener('scroll', onDocScroll, { capture: true });
   });
 
   // --------------------------------------------------------------------------
@@ -4327,10 +4448,12 @@
         effort: effortBridge?.getDebugState?.() || null,
         optics: opticsBridge?.getDebugState?.() || null,
         popupOpen: html.getAttribute('data-orca-prism-popup-open') === '1',
+        controlPill: ctrlLayoutState ? { ...ctrlLayoutState } : null,
         sidebarRimCount: doc.querySelectorAll('aside [data-ag-cs-prism-box="1"], nav [data-ag-cs-prism-box="1"], .worktree-sidebar-scrollbar [data-ag-cs-prism-box="1"]').length,
         composerRimCount: doc.querySelectorAll('[data-orca-prism-composer="1"][data-ag-cs-prism-box="1"]').length,
       };
     },
+    repositionControlPill: () => positionControlPill(),
     openVial: () => openVialPopover(doc.querySelector('.op-ctx-trigger') || ctrlFabEl, 'ctx'),
     closeVial: () => closeAllTelemetryPopovers(),
     setVialTab: (tab) => {

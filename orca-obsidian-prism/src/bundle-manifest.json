@@ -10,6 +10,7 @@
     "src/compact-advisor.js",
     "src/quota-pool-router.js",
     "src/telemetry-view-model.js",
+    "src/control-pill-layout.js",
     "vendor/motion-engine.js",
     "vendor/prism-rim-canvas.js",
     "vendor/dual-mascot-rig.js",
