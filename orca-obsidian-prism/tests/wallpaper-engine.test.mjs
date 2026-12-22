@@ -178,3 +178,56 @@ test('服务 stop() 清理已见会话标记，支持热重载后自动重新挂
   assert.ok(readCalls >= 1);
   await eng.stop();
 });
+
+test('旧会话意外断开后手动调用 open() 可清理失效 owner 并重新挂载新会话', async (t) => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'orca-we-stale-owner-'));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  let scans = 0;
+  let releaseFirstScan;
+  const firstScanGate = new Promise((resolve) => {
+    releaseFirstScan = resolve;
+  });
+  const eng = createEngine(root, {
+    platform: 'win32',
+    scan: async (_root, signal) => {
+      scans += 1;
+      if (scans === 1) {
+        await Promise.race([
+          firstScanGate,
+          new Promise((resolve) => signal?.addEventListener('abort', resolve, { once: true })),
+        ]);
+        return [];
+      }
+      return [{ id: 'item-2', title: 'Recovered', kind: 'video', file: 'demo.mp4', audio: false }];
+    },
+    isRunning: async () => false,
+  });
+
+  const staleEntry = {
+    ready: true,
+    session: { closed: false, evaluate: async () => true },
+  };
+  eng.open(staleEntry);
+  assert.equal(scans, 1);
+
+  // 模拟旧会话已断开但原扫描尚未退出
+  staleEntry.session.closed = true;
+  const freshEntry = {
+    ready: true,
+    session: {
+      closed: false,
+      evaluate: async (expr) => {
+        if (expr.includes('__orcaPrismEnginePanel?.read')) {
+          await new Promise((r) => setTimeout(r, 40));
+          return { revision: 0, on: false, available: true, mode: 'eco', uid: 'item-2', audible: false };
+        }
+        return true;
+      },
+    },
+  };
+  eng.open(freshEntry);
+  releaseFirstScan();
+  await new Promise((r) => setTimeout(r, 30));
+  assert.equal(scans, 2, '失效 owner 被清理后，新会话手动 open() 应重新触发扫描');
+  await eng.stop();
+});

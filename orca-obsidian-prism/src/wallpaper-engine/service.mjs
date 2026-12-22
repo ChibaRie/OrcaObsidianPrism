@@ -52,7 +52,19 @@ export function createEngine(
   }
 
   function attach(entry, manual = false) {
-    if (platform !== 'win32' || !entry || owner || absent || entry.session.closed || !entry.ready) return;
+    if (platform !== 'win32' || !entry || entry.session.closed || !entry.ready) return;
+    if (absent) return;
+    if (owner) {
+      if (manual && owner.entry?.session?.closed) {
+        const stale = owner;
+        owner = null;
+        stale.stopped = true;
+        stale.abort.abort();
+        seen.delete(stale.entry);
+      } else {
+        return;
+      }
+    }
     if (!manual && (seen.has(entry) || !restoreRequested(root))) {
       seen.add(entry);
       return;

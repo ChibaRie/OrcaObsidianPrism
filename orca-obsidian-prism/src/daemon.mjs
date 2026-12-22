@@ -311,7 +311,7 @@ function handleHostCall(session, rawPayload) {
   if (!type) return;
 
   if (type === 'engineGallery') {
-    wallpaperEngineService.open(getEngineEntry(session));
+    Promise.resolve(wallpaperEngineService.open(getEngineEntry(session))).catch(() => {});
     return;
   }
 
@@ -809,6 +809,12 @@ async function main() {
   };
   process.once('SIGINT', cleanup);
   process.once('SIGTERM', cleanup);
+  process.on('unhandledRejection', (reason) => {
+    log('[warn] Prism 守护捕获未处理异步异常: ' + summarizeCdpError(String(reason?.message || reason || 'unknown')));
+  });
+  process.on('uncaughtException', (err) => {
+    log('[warn] Prism 守护捕获未处理异常: ' + summarizeCdpError(String(err?.message || err || 'unknown')));
+  });
 
   const tick = async () => {
     try {
