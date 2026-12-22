@@ -3688,6 +3688,7 @@
   let wallpaperColorSampler = null;
   let liquidGlassController = null;
   let usageHeatmapStore = null;
+  let prismDock = null;
   let wallpaperThumbs = G.__orcaPrismWallpaperThumbs && typeof G.__orcaPrismWallpaperThumbs === 'object'
     ? { ...G.__orcaPrismWallpaperThumbs }
     : {};
@@ -3855,6 +3856,7 @@
     syncWallpaperAndColor();
     liquidGlassController?.apply?.(currentComposerEl, config);
     syncControlPanelInputs();
+    prismDock?.refresh?.();
     positionControlPill();
     if (persist !== false) persistConfig();
   }
@@ -4057,6 +4059,12 @@
 
     fab.addEventListener('click', (e) => {
       e.stopPropagation();
+      if (prismDock) {
+        panel.setAttribute('data-open', '0');
+        prismDock.toggle();
+        syncPopupAvoidance();
+        return;
+      }
       const open = panel.getAttribute('data-open') === '1';
       if (!open) positionControlPill();
       panel.setAttribute('data-open', open ? '0' : '1');
@@ -4136,6 +4144,98 @@
     root.appendChild(panel);
     root.appendChild(fab);
     doc.body.appendChild(root);
+
+    if (G.__orcaPrismDock?.mountPrismDock) {
+      const dockApi = G.__orcaPrismDock.mountPrismDock({
+        doc,
+        win: window,
+        getConfig: () => config,
+        getEffectiveSurface: () => effectiveSurface,
+        getWallpaperThumbs: () => wallpaperThumbs,
+        getSpectrumPoster: () => G.__orcaPrismSpectrumPoster || '',
+        getHeatmapStore: () => usageHeatmapStore,
+        getWallpaperRuntime: () => wallpaperRuntime,
+        isWallpaperTinted: () => Boolean(wallpaperColorSampler?.colors),
+        patchConfig: (patch, opts = {}) => {
+          const prevMascot = config.mascot;
+          const prevEnabled = config.enabled;
+          const prevMotion = config.motionLevel;
+          const prevHabitat = config.habitatMode;
+          const nextWallpaper =
+            patch && typeof patch.wallpaper === 'object'
+              ? { ...DEFAULT_CONFIG.wallpaper, ...(config.wallpaper || {}), ...patch.wallpaper }
+              : { ...DEFAULT_CONFIG.wallpaper, ...(config.wallpaper || {}) };
+          config = { ...DEFAULT_CONFIG, ...config, ...(patch || {}), wallpaper: nextWallpaper };
+          const needMascotRebuild =
+            config.mascot !== prevMascot || config.enabled !== prevEnabled || config.motionLevel !== prevMotion;
+          applyAllChanges({ rebuildMascot: needMascotRebuild, persist: opts.persist !== false });
+          if (config.enabled && !needMascotRebuild && config.habitatMode !== prevHabitat && mascotStage?.setHabitatPreview) {
+            mascotStage.setHabitatPreview(config.habitatMode || 'auto');
+          }
+          if (patch?.convRipple && config.enabled && config.convRipple) {
+            opticsBridge?.triggerRippleBurst?.(0.5, 0.45);
+          }
+        },
+        resetAppearance: () => {
+          const keepWp = config.wallpaper || DEFAULT_CONFIG.wallpaper;
+          config = {
+            ...DEFAULT_CONFIG,
+            wallpaper: {
+              ...DEFAULT_CONFIG.wallpaper,
+              library: Array.isArray(keepWp.library) ? keepWp.library : [],
+              favorites: Array.isArray(keepWp.favorites) ? keepWp.favorites : [],
+              recent: Array.isArray(keepWp.recent) ? keepWp.recent : [],
+              file: keepWp.file || '',
+              name: keepWp.name || '',
+              mime: keepWp.mime || '',
+              kind: keepWp.kind || 'none',
+              enabled: false,
+            },
+          };
+          win.__orcaPrismEnginePanel?.disable?.();
+          applyAllChanges({ rebuildMascot: true, persist: true });
+        },
+        sendHost: sendHostCall,
+        runAction: (act) => {
+          if (act === 'periodic') {
+            prismDock?.setOpen?.(false);
+            periodicBridge?.open?.();
+          } else if (act === 'effort') {
+            prismDock?.setOpen?.(false);
+            effortBridge?.openPopover?.(hostBridge()?.findVisibleModelButton?.(doc) || fab);
+          } else if (act === 'vial') {
+            prismDock?.setOpen?.(false);
+            openVialPopover(doc.querySelector('.op-ctx-trigger') || doc.querySelector('.op-telemetry-strip') || fab, 'ctx');
+          } else if (act === 'feed' && mascotStage) {
+            const ok =
+              mascotStage.feed?.('clawd', 'donut') ||
+              mascotStage.feed?.('whale', 'donut') ||
+              mascotStage.feed?.('cat', 'donut');
+            if (!ok) mascotStage.poke?.();
+          } else if (act === 'poke' && mascotStage) {
+            mascotStage.poke?.();
+          } else if (act === 'rebuildMascot') {
+            rebuildMascotStage();
+          }
+        },
+        onOpenChange: () => {
+          positionControlPill();
+          syncPopupAvoidance();
+        },
+      });
+      prismDock = dockApi;
+      const onWpErr = (reason) => dockApi.notifyError?.(reason);
+      wallpaperErrorListeners.add(onWpErr);
+      G.__orcaPrismOnDockThemeRefresh = () => dockApi.refresh?.();
+      cleanups.push(() => {
+        wallpaperErrorListeners.delete(onWpErr);
+        delete G.__orcaPrismOnDockThemeRefresh;
+        try {
+          dockApi.destroy?.();
+        } catch {}
+        prismDock = null;
+      });
+    }
 
     let ctrlPosRaf = 0;
     const scheduleControlPillPosition = () => {
@@ -4340,7 +4440,7 @@
       if (
         el &&
         el.closest?.(
-          '#' + CTRL_ROOT_ID + ', #' + VIAL_POPOVER_ID + ', #' + TELE_MINI_POPOVER_ID + ', #' + MASCOT_STAGE_ID + ', #orca-prism-effort-popover, #orca-prism-aura-layer, #orca-prism-matrix-ripple-layer, #ag-prism-periodic-picker-root, .op-telemetry-strip'
+          '#' + CTRL_ROOT_ID + ', #orca-prism-dock-host, #orca-prism-wallpaper-layer, #' + VIAL_POPOVER_ID + ', #' + TELE_MINI_POPOVER_ID + ', #' + MASCOT_STAGE_ID + ', #orca-prism-effort-popover, #orca-prism-aura-layer, #orca-prism-matrix-ripple-layer, #ag-prism-periodic-picker-root, .op-telemetry-strip'
         )
       ) {
         continue;
@@ -4719,7 +4819,19 @@
     },
     closePanel: () => {
       ctrlPanelEl?.setAttribute('data-open', '0');
+      prismDock?.setOpen?.(false);
       syncPopupAvoidance();
+    },
+    openDock: (tab) => {
+      if (tab) prismDock?.showTab?.(tab);
+      prismDock?.setOpen?.(true);
+      return Boolean(prismDock?.isOpen?.());
+    },
+    closeDock: () => {
+      prismDock?.setOpen?.(false);
+    },
+    showDockTab: (tab) => {
+      prismDock?.showTab?.(tab);
     },
     triggerRippleBurst: (nx, ny) => opticsBridge?.triggerRippleBurst?.(nx, ny) || false,
     injectRippleAt: (x, y) => opticsBridge?.injectRippleAt?.(x, y) || false,
