@@ -8,6 +8,19 @@ import { createConnectivityService } from './connectivity-service.mjs';
 import { LOCAL_CONFIG_PATH, readLocalConfig } from './local-config.mjs';
 import { createQuotaService } from './quota-service.mjs';
 import { configureHostAliases, createLocalSessionKvScanner } from './session-kv-service.mjs';
+import {
+  ALLOWED_IMAGE_MIMES,
+  ALLOWED_VIDEO_MIMES,
+  MAX_IMAGE_BYTES,
+  MAX_VIDEO_BYTES,
+  createDefaultWallpaperConfig,
+  normalizeWallpaperConfig,
+  readSpectrumPreviewDataUrl,
+  readWallpaperPreviews,
+  removeWallpaperFromLibrary,
+  resolveActiveWallpaperDiskAsset,
+  saveWallpaperBuffer,
+} from './wallpaper-store.mjs';
 
 const ROOT_DIR = fileURLToPath(new URL('../', import.meta.url));
 export const CONFIG_PATH = path.join(ROOT_DIR, 'config.json');
@@ -21,6 +34,7 @@ const CONFIG_BINDING = '__orcaPrismSaveConfig';
 export const REFRESH_QUOTA_BINDING = '__orcaPrismRefreshQuota';
 export const CHECK_CONNECTIVITY_BINDING = '__orcaPrismCheckConnectivity';
 export const SYNC_CLOUD_SESSIONS_BINDING = '__orcaPrismSyncCloudSessions';
+export const HOST_CALL_BINDING = '__orcaPrismHostCall';
 const SOURCE_URL = 'orca-prism-injected.js';
 const DEFAULT_MANIFEST = {
   css: ['src/orca-prism.css'],
@@ -52,6 +66,8 @@ export const DEFAULT_CONFIG = {
   mascotDock: 'composer',
   habitatMode: 'auto',
   showControlPill: true,
+  autoTint: true,
+  wallpaper: createDefaultWallpaperConfig(),
 };
 
 function log(msg) {
@@ -168,13 +184,18 @@ export function buildInjectionBundle({
   hostAliases = runtimeHostAliases,
   bundle = readBundle(rootDir),
 } = {}) {
+  const safeCfg = sanitizeConfigForBrowser(config);
+  const thumbs = readWallpaperPreviews(safeCfg.wallpaper);
+  const spectrumPoster = readSpectrumPreviewDataUrl(rootDir);
   return [
     ';window.__orcaPrismTeardown?.();',
     'window.__orcaPrismCssText = ' + JSON.stringify(bundle.css) + ';',
-    'window.__orcaPrismInitialConfig = ' + JSON.stringify(sanitizeConfigForBrowser(config)) + ';',
+    'window.__orcaPrismInitialConfig = ' + JSON.stringify(safeCfg) + ';',
     'window.__orcaPrismHostAliases = ' + JSON.stringify(hostAliases) + ';',
     'window.__orcaPrismInitialTelemetry = ' + JSON.stringify(telemetry) + ';',
     'window.__orcaPrismLocalTelemetry = window.__orcaPrismInitialTelemetry;',
+    'window.__orcaPrismWallpaperThumbs = ' + JSON.stringify(thumbs) + ';',
+    'window.__orcaPrismSpectrumPoster = ' + JSON.stringify(spectrumPoster) + ';',
     ...bundle.scripts,
     'window.__orcaPrismBundleHash = ' + JSON.stringify(bundle.hash) + ';',
     ';({ ok: true, version: window.__orcaPrismVersion, hash: window.__orcaPrismBundleHash });',
@@ -182,6 +203,148 @@ export function buildInjectionBundle({
 }
 
 const attachedSessions = new Map();
+const pendingWallpaperUploads = new WeakMap();
+
+async function deliverWallpaperAssetToSession(session, cfg = readConfig()) {
+  if (!session?.client || session.client.closed) return;
+  const asset = resolveActiveWallpaperDiskAsset(cfg, { pkgRoot: ROOT_DIR });
+  if (!asset) {
+    if (session.pushedWallpaperKey) {
+      session.pushedWallpaperKey = '';
+      await evaluate(session.client, 'window.__orcaPrismApplyWallpaperMedia?.(null, "", "");').catch(() => {});
+    }
+    return;
+  }
+  if (session.pushedWallpaperKey === asset.key) return;
+  try {
+    const blobUrl = await session.client.createFileBlobUrl(asset.filePath, asset.size, asset.mime);
+    await evaluate(
+      session.client,
+      `window.__orcaPrismApplyWallpaperMedia?.(${JSON.stringify(blobUrl)}, ${JSON.stringify(asset.mime)}, ${JSON.stringify(asset.file)});`
+    );
+    session.pushedWallpaperKey = asset.key;
+    return;
+  } catch {
+    // 降级为分片 base64 传输
+  }
+  try {
+    const bytes = fs.readFileSync(asset.filePath);
+    await evaluate(session.client, 'window.__orcaPrismIncomingWpChunks = []; true;');
+    const chunkBytes = 150_000;
+    for (let offset = 0; offset < bytes.length; offset += chunkBytes) {
+      const part = bytes.subarray(offset, offset + chunkBytes).toString('base64');
+      await evaluate(session.client, 'window.__orcaPrismIncomingWpChunks.push(' + JSON.stringify(part) + '); true;');
+    }
+    await evaluate(
+      session.client,
+      `window.__orcaPrismApplyWallpaperChunks?.(window.__orcaPrismIncomingWpChunks, ${JSON.stringify(asset.mime)}, ${JSON.stringify(asset.file)}); delete window.__orcaPrismIncomingWpChunks;`
+    );
+    session.pushedWallpaperKey = asset.key;
+  } catch (err) {
+    log('[warn] 壁纸媒体传输失败: ' + err.message);
+  }
+}
+
+async function broadcastWallpaperUpdate(cfg, { syncConfig = true } = {}) {
+  const safeCfg = sanitizeConfigForBrowser(cfg);
+  const thumbs = readWallpaperPreviews(safeCfg.wallpaper);
+  const thumbsJson = JSON.stringify(thumbs);
+  const wpJson = JSON.stringify(safeCfg.wallpaper);
+  await Promise.allSettled([...attachedSessions.values()].map(async (session) => {
+    try {
+      await evaluate(
+        session.client,
+        `window.__orcaPrismUpdateWallpaperThumbs?.(${thumbsJson});` +
+          (syncConfig ? `window.__orcaPrismUpdateConfig?.({ wallpaper: ${wpJson} }, { persist: false });` : '')
+      );
+      await deliverWallpaperAssetToSession(session, cfg);
+    } catch {}
+  }));
+}
+
+function handleHostCall(session, rawPayload) {
+  let msg;
+  try {
+    msg = JSON.parse(String(rawPayload || ''));
+  } catch {
+    return;
+  }
+  const type = String(msg?.type || '');
+  if (!type) return;
+
+  if (type === 'requestWallpaperSync') {
+    const cfg = readConfig();
+    session.pushedWallpaperKey = '';
+    deliverWallpaperAssetToSession(session, cfg).catch(() => {});
+    return;
+  }
+
+  if (type === 'wallpaperClear') {
+    const cur = readConfig();
+    const nextWp = removeWallpaperFromLibrary(cur.wallpaper, msg.file);
+    const saved = saveConfig({ wallpaper: nextWp });
+    if (saved) broadcastWallpaperUpdate(saved).catch(() => {});
+    return;
+  }
+
+  if (type === 'wallpaperStart') {
+    const id = String(msg.id || '').slice(0, 64);
+    const mime = String(msg.mime || '').toLowerCase();
+    const totalChunks = Number(msg.totalChunks);
+    const allowed = ALLOWED_IMAGE_MIMES.includes(mime) || ALLOWED_VIDEO_MIMES.includes(mime);
+    const maxBytes = ALLOWED_VIDEO_MIMES.includes(mime) ? MAX_VIDEO_BYTES : MAX_IMAGE_BYTES;
+    const maxChunks = Math.ceil((maxBytes * 1.4) / 200_000) + 4;
+    if (!id || !allowed || !Number.isInteger(totalChunks) || totalChunks <= 0 || totalChunks > maxChunks) {
+      evaluate(session.client, 'window.__orcaPrismWallpaperError?.("invalid");').catch(() => {});
+      return;
+    }
+    pendingWallpaperUploads.set(session, {
+      id,
+      name: String(msg.name || 'wallpaper').slice(0, 128),
+      mime,
+      thumb: typeof msg.thumb === 'string' ? msg.thumb : '',
+      totalChunks,
+      chunks: new Array(totalChunks),
+      received: 0,
+    });
+    return;
+  }
+
+  if (type === 'wallpaperChunk') {
+    const upload = pendingWallpaperUploads.get(session);
+    const idx = Number(msg.index);
+    if (!upload || upload.id !== msg.id || !Number.isInteger(idx) || idx < 0 || idx >= upload.totalChunks) return;
+    if (typeof msg.data !== 'string' || msg.data.length > 260_000) return;
+    if (upload.chunks[idx] === undefined) upload.received += 1;
+    upload.chunks[idx] = msg.data;
+    return;
+  }
+
+  if (type === 'wallpaperCommit') {
+    const upload = pendingWallpaperUploads.get(session);
+    pendingWallpaperUploads.delete(session);
+    if (!upload || upload.id !== msg.id || upload.received !== upload.totalChunks) {
+      evaluate(session.client, 'window.__orcaPrismWallpaperError?.("incomplete");').catch(() => {});
+      return;
+    }
+    try {
+      const buffer = Buffer.from(upload.chunks.join(''), 'base64');
+      const cur = readConfig();
+      const { wallpaper } = saveWallpaperBuffer({
+        buffer,
+        name: upload.name,
+        mime: upload.mime,
+        thumb: upload.thumb,
+        currentWallpaper: cur.wallpaper,
+      });
+      const saved = saveConfig({ enabled: true, wallpaper });
+      if (saved) broadcastWallpaperUpdate(saved).catch(() => {});
+    } catch (err) {
+      const reason = err?.message === 'library-full' ? 'full' : 'failed';
+      evaluate(session.client, `window.__orcaPrismWallpaperError?.(${JSON.stringify(reason)});`).catch(() => {});
+    }
+  }
+}
 const ccProQuotaService = createCcProQuotaService({
   userConfigPath: USER_CONFIG_PATH,
   localConfigPath: LOCAL_CONFIG_PATH,
@@ -361,7 +524,18 @@ async function attach(target, keepSession) {
     if (keepSession) {
       client.on('Runtime.bindingCalled', (params) => {
         if (params?.name === CONFIG_BINDING) {
-          try { saveConfig(JSON.parse(params.payload)); } catch {}
+          try {
+            const parsed = JSON.parse(params.payload);
+            if (parsed && typeof parsed === 'object' && parsed.wallpaper) {
+              parsed.wallpaper = normalizeWallpaperConfig(parsed.wallpaper);
+            }
+            const saved = saveConfig(parsed);
+            if (saved) deliverWallpaperAssetToSession(session, saved).catch(() => {});
+          } catch {}
+          return;
+        }
+        if (params?.name === HOST_CALL_BINDING) {
+          handleHostCall(session, params.payload);
           return;
         }
         if (params?.name === REFRESH_QUOTA_BINDING) {
@@ -389,6 +563,7 @@ async function attach(target, keepSession) {
       await client.send('Runtime.addBinding', { name: REFRESH_QUOTA_BINDING });
       await client.send('Runtime.addBinding', { name: CHECK_CONNECTIVITY_BINDING });
       await client.send('Runtime.addBinding', { name: SYNC_CLOUD_SESSIONS_BINDING });
+      await client.send('Runtime.addBinding', { name: HOST_CALL_BINDING });
       client.onClose = () => {
         if (attachedSessions.get(target.id) === session) attachedSessions.delete(target.id);
       };
@@ -455,6 +630,8 @@ export async function syncOnce({ keepSession = true, service = quotaService } = 
         const payload = await getTelemetry();
         await evaluate(client, buildInjectionBundle({ bundle, telemetry: payload }));
         session.telemetryPushed = true;
+        session.pushedWallpaperKey = '';
+        await deliverWallpaperAssetToSession(session);
         session.lastLocalKvAt = Date.now();
         session.lastLocalKvDigest = computeLocalKvDigest(payload?.sessionCatalog?.local);
         result.injected += 1;

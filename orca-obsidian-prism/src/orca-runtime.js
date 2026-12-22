@@ -53,6 +53,26 @@
     mascotDock: 'composer',
     habitatMode: 'auto',
     showControlPill: true,
+    autoTint: true,
+    wallpaper: {
+      enabled: false,
+      kind: 'none',
+      scene: '',
+      file: '',
+      name: '',
+      mime: '',
+      library: [],
+      favorites: [],
+      recent: [],
+      dim: 28,
+      blur: 3,
+      panelAlpha: 56,
+      bubbleAlpha: 54,
+      convOverlay: 18,
+      fit: 'cover',
+      position: 'center',
+      pauseOnBlur: true,
+    },
   };
 
   const PENDING_CONFIG_STORAGE_KEY = '__orcaPrismPendingConfigV1';
@@ -3602,6 +3622,33 @@
   let ctrlResizeObserver = null;
   const ctrlObservedTargets = new Set();
 
+  let wallpaperRuntime = null;
+  let wallpaperColorSampler = null;
+  let wallpaperThumbs = G.__orcaPrismWallpaperThumbs && typeof G.__orcaPrismWallpaperThumbs === 'object'
+    ? { ...G.__orcaPrismWallpaperThumbs }
+    : {};
+  const wallpaperErrorListeners = new Set();
+
+  function sendHostCall(payload) {
+    if (typeof G.__orcaPrismHostCall !== 'function') return false;
+    try {
+      G.__orcaPrismHostCall(JSON.stringify(payload));
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  function syncWallpaperAndColor() {
+    if (destroyed) return;
+    if (!config.wallpaper || typeof config.wallpaper !== 'object') {
+      config.wallpaper = { ...DEFAULT_CONFIG.wallpaper };
+    }
+    wallpaperRuntime?.apply?.(config);
+    const shouldTint = Boolean(config.enabled && config.autoTint !== false && config.accentTone === 'follow' && wallpaperRuntime?.media);
+    wallpaperColorSampler?.apply?.(wallpaperRuntime?.media || null, shouldTint);
+  }
+
   function syncCtrlResizeTargets() {
     if (!ctrlResizeObserver || destroyed) return;
     const desired = new Set();
@@ -3741,6 +3788,7 @@
     }
 
     syncPopupAvoidance();
+    syncWallpaperAndColor();
     syncControlPanelInputs();
     positionControlPill();
     if (persist !== false) persistConfig();
@@ -4084,6 +4132,44 @@
   mountStyleSheet();
   syncRootAttributes();
 
+  if (G.__orcaPrismWallpaperColor?.createWallpaperColorSampler) {
+    wallpaperColorSampler = G.__orcaPrismWallpaperColor.createWallpaperColorSampler({
+      doc,
+      isLight: () => !effectiveSurface.dark,
+      onChange: () => {
+        try {
+          G.__orcaPrismOnDockThemeRefresh?.();
+        } catch {}
+      },
+    });
+    cleanups.push(() => {
+      try {
+        wallpaperColorSampler?.destroy?.();
+      } catch {}
+      wallpaperColorSampler = null;
+    });
+  }
+
+  if (G.__orcaPrismWallpaperRuntime?.mountWallpaperRuntime) {
+    wallpaperRuntime = G.__orcaPrismWallpaperRuntime.mountWallpaperRuntime({
+      doc,
+      win: window,
+      getScenes: () => G.__orcaPrismWallpaperScenes,
+      getSpectrumPoster: () => G.__orcaPrismSpectrumPoster || '',
+      onMediaChange: (mediaNode) => {
+        const shouldTint = Boolean(config.enabled && config.autoTint !== false && config.accentTone === 'follow' && mediaNode);
+        wallpaperColorSampler?.apply?.(mediaNode, shouldTint);
+      },
+    });
+    cleanups.push(() => {
+      try {
+        wallpaperRuntime?.destroy?.();
+      } catch {}
+      wallpaperRuntime = null;
+    });
+    syncWallpaperAndColor();
+  }
+
   if (G.__orcaPrismOpticsBridge?.createOpticsBridge) {
     opticsBridge = G.__orcaPrismOpticsBridge.createOpticsBridge({
       getConfig: () => config,
@@ -4333,13 +4419,45 @@
     if (vialPopoverEl?.getAttribute('data-open') === '1') renderConnectivityChip();
   };
 
+  G.__orcaPrismApplyWallpaperMedia = (blobUrl, mime, file) => {
+    if (destroyed) return;
+    wallpaperRuntime?.setMediaUrl?.(blobUrl, mime, file, config, { own: true });
+    syncWallpaperAndColor();
+  };
+
+  G.__orcaPrismApplyWallpaperChunks = (chunks, mime, file) => {
+    if (destroyed) return;
+    wallpaperRuntime?.setMediaBase64Chunks?.(chunks, mime, file, config);
+    syncWallpaperAndColor();
+  };
+
+  G.__orcaPrismUpdateWallpaperThumbs = (nextThumbs) => {
+    if (destroyed || !nextThumbs || typeof nextThumbs !== 'object') return;
+    wallpaperThumbs = { ...nextThumbs };
+    G.__orcaPrismWallpaperThumbs = wallpaperThumbs;
+    try {
+      G.__orcaPrismOnDockThemeRefresh?.();
+    } catch {}
+  };
+
+  G.__orcaPrismWallpaperError = (reason) => {
+    for (const fn of wallpaperErrorListeners) {
+      try {
+        fn(reason);
+      } catch {}
+    }
+  };
+
   G.__orcaPrismUpdateConfig = (nextCfg, options = {}) => {
     if (destroyed || !nextCfg || typeof nextCfg !== 'object') return;
     const prevMascot = config.mascot;
     const prevEnabled = config.enabled;
     const prevMotionLevel = config.motionLevel;
     const prevHabitatMode = config.habitatMode;
-    config = { ...DEFAULT_CONFIG, ...config, ...nextCfg };
+    const mergedWallpaper = nextCfg.wallpaper && typeof nextCfg.wallpaper === 'object'
+      ? { ...DEFAULT_CONFIG.wallpaper, ...(config.wallpaper || {}), ...nextCfg.wallpaper }
+      : { ...DEFAULT_CONFIG.wallpaper, ...(config.wallpaper || {}) };
+    config = { ...DEFAULT_CONFIG, ...config, ...nextCfg, wallpaper: mergedWallpaper };
     const needMascotRebuild =
       config.mascot !== prevMascot ||
       config.enabled !== prevEnabled ||
@@ -4559,6 +4677,8 @@
       'data-orca-prism-glass',
       'data-orca-prism-surface',
       'data-orca-prism-popup-open',
+      'data-orca-prism-wallpaper',
+      'data-orca-prism-wp-tint',
       'data-ag-cs-style',
       'data-ag-cs-theme',
       'data-ag-cs-palette',
@@ -4579,6 +4699,10 @@
     delete G.__orcaPrismQuotaRefreshState;
     delete G.__orcaPrismConnectivityState;
     delete G.__orcaPrismUpdateConfig;
+    delete G.__orcaPrismApplyWallpaperMedia;
+    delete G.__orcaPrismApplyWallpaperChunks;
+    delete G.__orcaPrismUpdateWallpaperThumbs;
+    delete G.__orcaPrismWallpaperError;
     delete G.__orcaPrismDebug;
     delete G.__orcaPrismTeardown;
     try {

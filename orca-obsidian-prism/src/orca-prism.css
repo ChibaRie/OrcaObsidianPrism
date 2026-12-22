@@ -36,6 +36,9 @@ html[data-orca-prism="1"] {
   --op-fg-primary: #f2f2f5;
   --op-fg-secondary: #c4c8d8;
   --op-fg-muted: #8f95a8;
+  --op-wp-base-bg: #0e0e11;
+  --op-wp-side-bg: #09090b;
+  --op-wp-card-bg: #18191e;
   --op-accent: #669df6;
   --op-accent-soft: rgba(102, 157, 246, 0.16);
   --op-accent-border: rgba(102, 157, 246, 0.42);
@@ -70,6 +73,9 @@ html[data-orca-prism="1"][data-ag-cs-theme="dark"][data-ag-cs-palette="warm"] {
   --op-fg-primary: #f5f0e9;
   --op-fg-secondary: #d2c8ba;
   --op-fg-muted: #a39a8d;
+  --op-wp-base-bg: #141413;
+  --op-wp-side-bg: #10100f;
+  --op-wp-card-bg: #201f1c;
   --op-accent: #d97757;
   --op-accent-soft: rgba(217, 119, 87, 0.18);
   --op-accent-border: rgba(217, 119, 87, 0.44);
@@ -101,6 +107,9 @@ html[data-orca-prism="1"][data-ag-cs-theme="light"] {
   --op-fg-primary: #0f172a;
   --op-fg-secondary: #334155;
   --op-fg-muted: #55657d;
+  --op-wp-base-bg: #f4f7fb;
+  --op-wp-side-bg: #e8eef6;
+  --op-wp-card-bg: #ffffff;
   --op-accent: #2563eb;
   --op-accent-soft: rgba(37, 99, 235, 0.11);
   --op-accent-border: rgba(37, 99, 235, 0.36);
@@ -127,6 +136,9 @@ html[data-orca-prism="1"][data-ag-cs-theme="light"][data-ag-cs-palette="warm"] {
   --op-fg-primary: #1c1814;
   --op-fg-secondary: #3f3830;
   --op-fg-muted: #5d5449;
+  --op-wp-base-bg: #f6f4ee;
+  --op-wp-side-bg: #ebe6dc;
+  --op-wp-card-bg: #fffdf9;
   --op-accent: #c25934;
   --op-accent-soft: rgba(194, 89, 52, 0.12);
   --op-accent-border: rgba(194, 89, 52, 0.38);
@@ -2415,4 +2427,98 @@ html[data-ag-cs-motion="off"] .op-mini-badge::before {
   .op-vial-tab-dot {
     transition: none !important;
   }
+}
+
+/* ----------------------------------------------------------------------------
+ * 10. 全屏壁纸渲染层（静态 / 视频 / 内置风景 / Wallpaper Engine）与 Orca 透明穿透适配
+ * ---------------------------------------------------------------------------- */
+html[data-orca-prism="1"][data-orca-prism-wp-tint="1"][data-ag-cs-accent="follow"] {
+  --op-accent: var(--op-wp-tone-1, #669df6);
+  --op-accent-soft: color-mix(in srgb, var(--op-accent) 18%, transparent);
+  --op-accent-border: color-mix(in srgb, var(--op-accent) 46%, transparent);
+  --op-thought-rule: color-mix(in srgb, var(--op-accent) 50%, transparent);
+  --ag-cs-ripple-wave: var(--op-accent);
+  --op-top-sheen: linear-gradient(
+    90deg,
+    transparent 2%,
+    var(--op-wp-tone-0, var(--op-accent)) 28%,
+    var(--op-wp-tone-2, var(--op-accent)) 68%,
+    var(--op-wp-tone-3, var(--op-accent)) 88%,
+    transparent 98%
+  );
+}
+
+#orca-prism-wallpaper-layer {
+  position: fixed;
+  inset: 0;
+  z-index: -2;
+  pointer-events: none;
+  overflow: hidden;
+  background: var(--op-wp-base-bg, #0e0e11);
+}
+.op-wp-media {
+  position: absolute;
+  inset: calc(var(--op-wp-blur, 3px) * -2);
+  width: calc(100% + var(--op-wp-blur, 3px) * 4);
+  height: calc(100% + var(--op-wp-blur, 3px) * 4);
+  max-width: none;
+  object-fit: var(--op-wp-fit, cover);
+  object-position: var(--op-wp-pos, center);
+}
+#orca-prism-wallpaper-layer:not([data-sharp]) .op-wp-media {
+  filter: blur(var(--op-wp-blur, 3px));
+}
+.op-wp-dim {
+  position: absolute;
+  inset: 0;
+  background: var(--op-wp-base-bg, #0e0e11);
+  opacity: var(--op-wp-dim, 0.28);
+}
+
+/* 开启壁纸时让 Orca 主壳层与对话画布按光学浓度透出壁纸 */
+html[data-orca-prism="1"][data-orca-prism-wallpaper="1"] {
+  background-color: var(--op-wp-base-bg, #0e0e11) !important;
+}
+html[data-orca-prism="1"][data-orca-prism-wallpaper="1"] body,
+html[data-orca-prism="1"][data-orca-prism-wallpaper="1"] #root,
+html[data-orca-prism="1"][data-orca-prism-wallpaper="1"] #root .app-layout,
+html[data-orca-prism="1"][data-orca-prism-wallpaper="1"] #root .app-shell-frame,
+html[data-orca-prism="1"][data-orca-prism-wallpaper="1"] #root .tab-group-canvas,
+html[data-orca-prism="1"][data-orca-prism-wallpaper="1"] #root .app-shell-frame > .flex.flex-col.flex-1 {
+  background: transparent !important;
+}
+html[data-orca-prism="1"][data-orca-prism-wallpaper="1"] #root #workspace-list-region,
+html[data-orca-prism="1"][data-orca-prism-wallpaper="1"] #root .bg-worktree-sidebar,
+html[data-orca-prism="1"][data-orca-prism-wallpaper="1"] #root .bg-sidebar,
+html[data-orca-prism="1"][data-orca-prism-wallpaper="1"] #root [data-right-sidebar-panel-column],
+html[data-orca-prism="1"][data-orca-prism-wallpaper="1"] #root .bg-app-canvas {
+  background: color-mix(in srgb, var(--op-wp-side-bg, #09090b) calc(var(--op-wp-panel-alpha, 0.56) * 100%), transparent) !important;
+  backdrop-filter: blur(16px) saturate(1.16);
+}
+html[data-orca-prism="1"][data-orca-prism-wallpaper="1"] #root .native-chat-appearance,
+html[data-orca-prism="1"][data-orca-prism-wallpaper="1"] #root .bg-chat-canvas {
+  background:
+    linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--op-wp-base-bg, #0e0e11) 28%, transparent),
+      transparent 18%,
+      transparent 74%,
+      color-mix(in srgb, var(--op-wp-base-bg, #0e0e11) 18%, transparent)
+    ),
+    color-mix(in srgb, var(--op-wp-base-bg, #0e0e11) calc(var(--op-wp-conv-overlay, 0.18) * 100%), transparent) !important;
+}
+html[data-orca-prism="1"][data-orca-prism-wallpaper="1"] #root .bg-chat-user-surface {
+  background: color-mix(
+    in srgb,
+    color-mix(in oklab, var(--op-accent) 16%, var(--op-wp-card-bg, #18191e)) calc(var(--op-wp-bubble-alpha, 0.54) * 100%),
+    transparent
+  ) !important;
+  backdrop-filter: blur(14px) saturate(1.15);
+}
+html[data-orca-prism="1"][data-orca-prism-wallpaper="1"] #root .native-chat-composer-card {
+  background: color-mix(in srgb, var(--op-wp-card-bg, #18191e) calc(var(--op-wp-panel-alpha, 0.56) * 100%), transparent) !important;
+  backdrop-filter: blur(18px) saturate(1.18);
+}
+html[data-orca-prism="1"][data-orca-prism-wallpaper="1"] #orca-prism-aura-layer {
+  opacity: 0.48;
 }

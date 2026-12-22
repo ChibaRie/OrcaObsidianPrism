@@ -185,6 +185,43 @@ export class CdpClient {
       this.ws.close();
     } catch {}
   }
+
+  /**
+   * 通过隔离世界 + 隐藏文件输入为已校验的本机媒体文件生成匿名 Blob URL（不暴露真实路径，零 base64 内存拷贝）
+   */
+  async createFileBlobUrl(filePath, size, mime) {
+    const { frameTree } = await this.send('Page.getFrameTree');
+    const frame = frameTree?.frame;
+    if (!frame?.id) throw new Error('Missing main frame');
+    const { executionContextId: contextId } = await this.send('Page.createIsolatedWorld', {
+      frameId: frame.id,
+      worldName: 'OrcaPrismWallpaper',
+    });
+    if (!contextId) throw new Error('Missing wallpaper isolated context');
+    const { result } = await this.send('Runtime.evaluate', {
+      contextId,
+      expression: 'Object.assign(document.createElement("input"),{type:"file"})',
+      silent: true,
+    });
+    const objectId = result?.objectId;
+    if (!objectId) throw new Error('Missing wallpaper input handle');
+    try {
+      await this.send('DOM.setFileInputFiles', { objectId, files: [filePath] });
+      const reply = await this.send('Runtime.callFunctionOn', {
+        objectId,
+        arguments: [{ value: size }, { value: mime }],
+        returnByValue: true,
+        silent: true,
+        functionDeclaration:
+          'function(expectedSize,type){const f=this.files&&this.files[0];if(!this.isConnected&&f&&f.size===expectedSize)return URL.createObjectURL(f.slice(0,expectedSize,type));return "";}',
+      });
+      const url = reply?.result?.value;
+      if (typeof url !== 'string' || !url.startsWith('blob:')) throw new Error('Failed to create file blob URL');
+      return url;
+    } finally {
+      await this.send('Runtime.releaseObject', { objectId }).catch(() => {});
+    }
+  }
 }
 
 /**
