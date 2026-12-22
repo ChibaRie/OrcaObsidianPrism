@@ -3197,8 +3197,10 @@
 
     if (config.mascotDock === 'composer' && currentComposerEl && isElVisible(currentComposerEl)) {
       const r = currentComposerEl.getBoundingClientRect();
-      const stageW = Math.max(260, Math.min(r.width - 16, 740));
-      const left = Math.max(12, Math.min(window.innerWidth - stageW - 60, r.left + 8));
+      const rawLeft = Math.max(8, r.left);
+      const rawRight = Math.min(window.innerWidth - 8, r.right);
+      const stageW = Math.max(200, rawRight - rawLeft);
+      const left = Math.max(8, Math.min(window.innerWidth - stageW - 8, rawLeft));
       const top = Math.max(36, r.top - 82);
       mascotHostEl.style.left = `${Math.round(left)}px`;
       mascotHostEl.style.top = `${Math.round(top)}px`;
@@ -3207,8 +3209,8 @@
     }
 
     if (config.mascotDock === 'right') {
-      const dockW = Math.min(340, Math.max(240, window.innerWidth - 180));
-      mascotHostEl.style.left = `${Math.round(Math.max(260, window.innerWidth - dockW - 110))}px`;
+      const dockW = Math.min(420, Math.max(240, window.innerWidth - 180));
+      mascotHostEl.style.left = `${Math.round(Math.max(24, window.innerWidth - dockW - 16))}px`;
       mascotHostEl.style.top = `${Math.round(window.innerHeight - 114)}px`;
       mascotHostEl.style.width = `${Math.round(dockW)}px`;
       return;
@@ -3687,7 +3689,6 @@
   let wallpaperRuntime = null;
   let wallpaperColorSampler = null;
   let liquidGlassController = null;
-  let usageHeatmapStore = null;
   let prismDock = null;
   let wallpaperThumbs = G.__orcaPrismWallpaperThumbs && typeof G.__orcaPrismWallpaperThumbs === 'object'
     ? { ...G.__orcaPrismWallpaperThumbs }
@@ -4153,7 +4154,6 @@
         getEffectiveSurface: () => effectiveSurface,
         getWallpaperThumbs: () => wallpaperThumbs,
         getSpectrumPoster: () => G.__orcaPrismSpectrumPoster || '',
-        getHeatmapStore: () => usageHeatmapStore,
         getWallpaperRuntime: () => wallpaperRuntime,
         isWallpaperTinted: () => Boolean(wallpaperColorSampler?.colors),
         patchConfig: (patch, opts = {}) => {
@@ -4349,16 +4349,6 @@
     });
   }
 
-  if (G.__orcaPrismUsageHeatmap?.createHeatmapStore) {
-    usageHeatmapStore = G.__orcaPrismUsageHeatmap.createHeatmapStore({
-      onChange: () => {
-        try {
-          G.__orcaPrismOnDockThemeRefresh?.();
-        } catch {}
-      },
-    });
-  }
-
   if (G.__orcaPrismLiquidGlass?.createLiquidGlassController) {
     liquidGlassController = G.__orcaPrismLiquidGlass.createLiquidGlassController({
       doc,
@@ -4505,9 +4495,6 @@
     }
 
     const liveData = collectLiveTelemetry(currentComposerEl);
-    if (usageHeatmapStore && liveData?.sessionKey && liveData?.usedTokens > 0) {
-      usageHeatmapStore.observeUsage(liveData.sessionKey, liveData.usedTokens);
-    }
     syncModelBadgeAndTelemetryStrip(currentComposerEl);
     periodicBridge?.sync?.();
     effortBridge?.sync?.(currentComposerEl);

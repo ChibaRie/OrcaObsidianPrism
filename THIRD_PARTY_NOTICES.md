@@ -31,14 +31,14 @@
 ## Orca 适配层（本项目新增，同样按 `GPL-3.0-only` 开源）
 
 - `src/orca-host-bridge.js`、`src/orca-effort-bridge.js`、`src/orca-optics-bridge.js`、`src/orca-runtime.js`、`src/orca-prism.css`、`src/bundle-manifest.json`
-- `src/control-pill-layout.js`、`src/wallpaper-store.mjs`、`src/wallpaper-scenes.js`、`src/wallpaper-color.js`、`src/wallpaper-runtime.js`、`src/wallpaper-engine/*`、`src/liquid-glass.js`、`src/usage-heatmap.js`、`src/prism-dock.js`、`assets/spectrum/*`
+- `src/control-pill-layout.js`、`src/wallpaper-store.mjs`、`src/wallpaper-scenes.js`、`src/wallpaper-color.js`、`src/wallpaper-runtime.js`、`src/wallpaper-engine/*`、`src/liquid-glass.js`、`src/prism-dock.js`、`assets/spectrum/*`
 - `src/local-config.mjs`、`src/quota-service.mjs`、`src/cc-pro-quota-service.mjs`、`src/claude-profiles.mjs`、`src/quota-pool-router.js`、`src/telemetry-view-model.js`、`src/connectivity-service.mjs`、`src/session-kv-matcher.js`、`src/session-kv-service.mjs`、`src/stream-telemetry-engine.js`、`src/compact-advisor.js`、`src/daemon.mjs`、`src/cdp-client.mjs`、`src/shortcuts.mjs`
 - `install.mjs`、`uninstall.mjs`、`restart-orca.mjs`、`scripts/sync-upstream.mjs`
 
 ## 借鉴与移植的姐妹开源项目（`GPL-3.0-only`）
 
 - **[XiGuaOhh/codex-prism](https://github.com/XiGuaOhh/codex-prism)**（`GPL-3.0-only`，作者：XiGuaOhh 及社区贡献者）：
-  - 本 fork 移植并适配了其壁纸画廊与本地库管理、内置 `Prism-Spectrum` 视频及 6 套程序化风景壁纸、壁纸智能取色、Windows Wallpaper Engine（Steam 创意工坊与本地项目发现、视频/WebM 流式播放、场景帧采集与独立音轨）、液态玻璃折射、沉浸式标题栏、自定义字体、智能节能、本地 365 天 Token 用量热力图与 Shadow DOM Prism Dock 交互设计。
+  - 本 fork 移植并适配了其壁纸画廊与本地库管理、内置 `Prism-Spectrum` 视频及 6 套程序化风景壁纸、壁纸智能取色、Windows Wallpaper Engine（Steam 创意工坊与本地项目发现、视频/WebM 流式播放、场景帧采集与独立音轨）、液态玻璃折射、沉浸式标题栏、自定义字体、智能节能与 Shadow DOM Prism Dock 交互设计。
 
 --- BEGIN UPSTREAM GPL NOTICE ---
 # Third-Party Open Source Notices & Upstream Credits

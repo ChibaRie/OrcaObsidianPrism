@@ -375,23 +375,6 @@ svg { flex: none; }
 .font-input { width: 100%; padding: 8px 10px; background: var(--recessed); border: 1px solid var(--hairline); border-radius: 9px; outline: none; }
 .font-input:focus { border-color: var(--accent-edge); }
 
-/* Heatmap widget inside Dock */
-.op-heat-widget { display: flex; flex-direction: column; gap: 9px; }
-.op-heat-head { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
-.op-heat-metric { background: var(--recessed); border-radius: 9px; padding: 7px 9px; display: flex; flex-direction: column; gap: 2px; border: 1px solid var(--hairline); }
-.op-heat-metric span { font-size: 10.5px; color: var(--ink-muted); }
-.op-heat-metric strong { font-size: 13.5px; font-weight: 650; font-variant-numeric: tabular-nums; color: var(--ink-primary); }
-.op-heat-scroll { overflow-x: auto; padding-bottom: 2px; scrollbar-width: thin; }
-.op-heat-grid { display: grid; grid-auto-flow: column; grid-template-rows: repeat(7, 10px); grid-auto-columns: 10px; gap: 3px; width: max-content; }
-.op-heat-cell { width: 10px; height: 10px; border-radius: 2.5px; background: var(--recessed); border: 1px solid var(--hairline); display: block; }
-.op-heat-cell[data-level="off"], .op-heat-empty { opacity: 0.25; }
-.op-heat-cell[data-level="1"] { background: color-mix(in srgb, var(--accent) 28%, var(--recessed)); border-color: transparent; }
-.op-heat-cell[data-level="2"] { background: color-mix(in srgb, var(--accent) 52%, var(--recessed)); border-color: transparent; }
-.op-heat-cell[data-level="3"] { background: color-mix(in srgb, var(--accent) 76%, var(--recessed)); border-color: transparent; }
-.op-heat-cell[data-level="4"] { background: var(--accent); border-color: transparent; }
-.op-heat-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 11px; color: var(--ink-muted); }
-.op-heat-legend { display: flex; align-items: center; gap: 3px; flex: none; }
-
 .notice {
   z-index: 20; position: absolute; inset: auto calc(14px + var(--rail-width)) 16px 14px;
   border: 1px solid var(--hairline-strong); border-radius: 12px; background: var(--dock-solid);
@@ -410,7 +393,6 @@ svg { flex: none; }
     getEffectiveSurface,
     getWallpaperThumbs,
     getSpectrumPoster,
-    getHeatmapStore,
     getWallpaperRuntime,
     isWallpaperTinted,
     patchConfig,
@@ -757,34 +739,6 @@ svg { flex: none; }
         ),
       );
 
-      const heatStore = getHeatmapStore?.();
-      const heatPrefs = heatStore?.prefs || { enabled: false, show: true, range: 'all' };
-      const heatCard = card(
-        heading(tr('用量热力图', 'Usage heatmap')),
-        line(
-          tr('记录每日 Token 用量', 'Track daily token usage'),
-          toggle(tr('记录每日 Token 用量', 'Track daily token usage'), heatPrefs.enabled, (on) => {
-            heatStore?.change?.({ enabled: on });
-            render();
-          }),
-        ),
-        note(
-          tr(
-            '从开启时起，仅在本机保留近 365 天的每日 Token 总量和会话次数。关闭后停止统计，保留已有记录。',
-            'Keeps up to 365 days of local daily token & session counts. Turning off pauses tracking while keeping history.',
-          ),
-        ),
-        heatPrefs.enabled &&
-          heatStore &&
-          win.__orcaPrismUsageHeatmap?.renderHeatmapWidget?.(heatStore, { doc, lang: isZh() ? 'zh-CN' : 'en', compact: true }),
-        button('chip', tr('清空记录', 'Clear history'), () =>
-          ask(tr('清空本机所有热力图记录？此操作无法撤销。', 'Clear all local heatmap data?'), tr('确认清空', 'Clear'), () => {
-            heatStore?.change?.({}, true);
-            render();
-          }),
-        ),
-      );
-
       const swatches = el('div', 'swatches');
       for (const [k, lbl] of [
         ['follow', tr('随主题', 'Theme')],
@@ -851,7 +805,7 @@ svg { flex: none; }
         line(tr('对话矩阵字符波纹', 'Character ripples'), toggle(tr('字符波纹', 'Character ripples'), cfg.convRipple, (v) => patchConfig({ convRipple: v }))),
       );
 
-      return [themeSection, titleCard, teleCard, heatCard, materialCard, opticsCard];
+      return [themeSection, titleCard, teleCard, materialCard, opticsCard];
     }
 
     function wallpaperView() {

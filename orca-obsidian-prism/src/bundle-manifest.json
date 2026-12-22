@@ -15,7 +15,6 @@
     "src/wallpaper-color.js",
     "src/wallpaper-runtime.js",
     "src/liquid-glass.js",
-    "src/usage-heatmap.js",
     "src/prism-dock.js",
     "vendor/motion-engine.js",
     "vendor/prism-rim-canvas.js",
