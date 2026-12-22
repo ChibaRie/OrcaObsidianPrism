@@ -2522,3 +2522,126 @@ html[data-orca-prism="1"][data-orca-prism-wallpaper="1"] #root .native-chat-comp
 html[data-orca-prism="1"][data-orca-prism-wallpaper="1"] #orca-prism-aura-layer {
   opacity: 0.48;
 }
+
+/* ----------------------------------------------------------------------------
+ * 11. 沉浸式标题栏（通透 / 磨砂 / 沉浸）、液态玻璃、气泡材质、自定义字体与节能降级
+ * ---------------------------------------------------------------------------- */
+html[data-orca-prism="1"][data-orca-prism-title-style] #root .titlebar-left,
+html[data-orca-prism="1"][data-orca-prism-title-style] #root .right-sidebar-header-inset,
+html[data-orca-prism="1"][data-orca-prism-title-style] #root .titlebar {
+  background: transparent !important;
+  border-bottom-color: color-mix(in srgb, var(--op-surface-border) 55%, transparent) !important;
+}
+html[data-orca-prism="1"][data-orca-prism-title-style="clear"] #root .titlebar-left,
+html[data-orca-prism="1"][data-orca-prism-title-style="clear"] #root .right-sidebar-header-inset {
+  background: linear-gradient(to bottom, color-mix(in srgb, var(--op-wp-side-bg, #09090b) 18%, transparent), transparent) !important;
+}
+html[data-orca-prism="1"][data-orca-prism-title-style="mist"] #root .titlebar-left,
+html[data-orca-prism="1"][data-orca-prism-title-style="mist"] #root .right-sidebar-header-inset {
+  background: color-mix(in srgb, var(--op-wp-side-bg, #09090b) 44%, transparent) !important;
+  backdrop-filter: blur(14px) saturate(1.15);
+}
+html[data-orca-prism="1"][data-orca-prism-title-style="veil"] #root .titlebar-left,
+html[data-orca-prism="1"][data-orca-prism-title-style="veil"] #root .right-sidebar-header-inset {
+  background: linear-gradient(to bottom, color-mix(in srgb, var(--op-wp-side-bg, #09090b) 52%, transparent), color-mix(in srgb, var(--op-wp-side-bg, #09090b) 16%, transparent)) !important;
+  transition: opacity 150ms ease;
+}
+html[data-orca-prism="1"][data-orca-prism-title-style="veil"] #root .titlebar-left:not(:hover):not(:focus-within) {
+  opacity: 0.86;
+}
+
+/* 液态玻璃折射与指针高光（仅作用于可见聊天 Composer） */
+html[data-orca-prism="1"][data-orca-prism-liquid-glass="1"] #root .native-chat-composer-card[data-op-glass] {
+  --op-glass-amt: var(--op-glass-strength, 0.58);
+  --op-glass-blur: blur(11px) saturate(1.22);
+  position: relative;
+  backdrop-filter: var(--op-glass-blur) !important;
+  box-shadow:
+    inset 0 0 0 1px var(--op-surface-border),
+    inset 0 1px 1px rgba(255, 255, 255, calc(0.14 * var(--op-glass-amt))),
+    0 10px 30px -8px rgba(0, 0, 0, 0.36) !important;
+}
+html[data-orca-prism="1"][data-orca-prism-liquid-glass="1"] #root .native-chat-composer-card[data-op-glass="lens"] {
+  backdrop-filter: var(--op-glass-blur) url("#orca-prism-lens") !important;
+}
+.op-glass-light {
+  border-radius: inherit;
+  position: absolute;
+  inset: 0;
+  z-index: 12;
+  pointer-events: none;
+  user-select: none;
+  overflow: hidden;
+  opacity: calc(0.38 + 0.62 * var(--op-glass-strength, 0.58));
+}
+.op-glass-light::before,
+.op-glass-light::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+.op-glass-light::before {
+  background: radial-gradient(
+    ellipse 148px 82px at var(--op-glass-x, 22%) var(--op-glass-y, 0%),
+    color-mix(in srgb, var(--op-accent) 12%, transparent),
+    transparent
+  );
+  opacity: var(--op-glass-hot, 0);
+  transition: opacity 140ms ease;
+}
+.op-glass-light::after {
+  padding: 1px;
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  background:
+    radial-gradient(
+      ellipse 144px 92px at var(--op-glass-x, 22%) var(--op-glass-y, 0%),
+      rgba(255, 255, 255, calc(0.76 * var(--op-glass-hot, 0))),
+      transparent
+    ),
+    linear-gradient(128deg, rgba(255, 255, 255, 0.45), transparent 18%, transparent 68%, color-mix(in srgb, var(--op-accent) 44%, transparent) 92%, rgba(255, 255, 255, 0.25));
+}
+
+/* 气泡材质（棱镜 Prism / 柔雾 Aura / 经典 Classic） */
+html[data-orca-prism="1"][data-orca-prism-bubble="prism"] #root .bg-chat-user-surface {
+  border-radius: var(--ag-cs-r-lg, 12px) !important;
+  border-color: color-mix(in srgb, var(--op-accent) 28%, var(--op-surface-border)) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1), 0 6px 20px -10px rgba(0, 0, 0, 0.42);
+}
+html[data-orca-prism="1"][data-orca-prism-bubble="aura"] #root .bg-chat-user-surface {
+  border-radius: var(--ag-cs-r-xl, 16px) !important;
+  border-color: transparent !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 2px 24px color-mix(in srgb, var(--op-accent) 18%, transparent);
+}
+
+/* 自定义界面字体 / 代码字体 / 代码连字 */
+html[data-orca-prism="1"][data-orca-prism-ui-font="1"] body {
+  font-family: var(--op-ui-font), var(--font-sans, "Segoe UI Variable", "Microsoft YaHei UI", system-ui) !important;
+}
+html[data-orca-prism="1"][data-orca-prism-code-font="1"] :is(code, pre, kbd, .monaco-editor, .cm-editor) {
+  font-family: var(--op-code-font), var(--font-mono, "Cascadia Code", Consolas, monospace) !important;
+}
+html[data-orca-prism="1"][data-orca-prism-ligatures="0"] :is(pre, code) {
+  font-variant-ligatures: none !important;
+}
+html[data-orca-prism="1"][data-orca-prism-ligatures="1"] :is(pre, code) {
+  font-variant-ligatures: common-ligatures contextual;
+}
+
+/* Prism 轻量模式与简化 Orca 过渡动效 */
+html[data-orca-prism="1"][data-orca-prism-perf="1"] #root :is(.bg-worktree-sidebar, .bg-sidebar, .bg-chat-user-surface, .native-chat-composer-card, .titlebar-left, .right-sidebar-header-inset) {
+  backdrop-filter: none !important;
+}
+html[data-orca-prism="1"][data-orca-prism-reduce-host-motion="1"] #root :is(.worktree-sidebar-scrollbar, .native-chat-appearance, .native-chat-composer-card, .bg-chat-user-surface, [role="menu"], [role="listbox"]) {
+  transition-duration: 0s !important;
+  animation-duration: 1ms !important;
+}
+
+/* 固定 Prism Dock 侧栏时平滑为工作区让出右侧空间 */
+html[data-orca-prism-docked="1"] #root .app-shell-frame {
+  padding-right: var(--op-dock-space, 0px);
+  box-sizing: border-box;
+}

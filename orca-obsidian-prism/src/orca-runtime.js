@@ -54,6 +54,24 @@
     habitatMode: 'auto',
     showControlPill: true,
     autoTint: true,
+    immersiveTitle: true,
+    titleStyle: 'veil',
+    liquidGlass: true,
+    glassStrength: 58,
+    bubbleStyle: 'prism',
+    uiFont: 'default',
+    codeFont: 'default',
+    codeLigatures: true,
+    performanceMode: false,
+    reduceHostMotion: false,
+    blurSaver: true,
+    freezeOnScroll: true,
+    inputPriority: true,
+    deepSleep: true,
+    language: 'auto',
+    dockWidth: 424,
+    keepOpen: false,
+    hiddenTabs: [],
     wallpaper: {
       enabled: false,
       kind: 'none',
@@ -421,6 +439,37 @@
       html.setAttribute('data-ag-cs-ambient', String(config.ambientIntensity ?? 1));
       html.setAttribute('data-ag-cs-lang', 'zh-CN');
       html.setAttribute('data-orca-prism-glass', config.glassSurface ? '1' : '0');
+      if (config.immersiveTitle !== false) {
+        const ts = ['clear', 'mist', 'veil'].includes(config.titleStyle) ? config.titleStyle : 'veil';
+        html.setAttribute('data-orca-prism-title-style', ts);
+      } else {
+        html.removeAttribute('data-orca-prism-title-style');
+      }
+      const bs = ['prism', 'aura', 'classic'].includes(config.bubbleStyle) ? config.bubbleStyle : 'prism';
+      html.setAttribute('data-orca-prism-bubble', bs);
+      if (config.performanceMode) html.setAttribute('data-orca-prism-perf', '1');
+      else html.removeAttribute('data-orca-prism-perf');
+      if (config.reduceHostMotion) html.setAttribute('data-orca-prism-reduce-host-motion', '1');
+      else html.removeAttribute('data-orca-prism-reduce-host-motion');
+
+      const sanitizeFont = G.__orcaPrismLiquidGlass?.sanitizeFontValue || ((v) => String(v || 'default').trim() || 'default');
+      const uiFont = sanitizeFont(config.uiFont);
+      const codeFont = sanitizeFont(config.codeFont);
+      if (uiFont !== 'default') {
+        html.setAttribute('data-orca-prism-ui-font', '1');
+        html.style.setProperty('--op-ui-font', uiFont);
+      } else {
+        html.removeAttribute('data-orca-prism-ui-font');
+        html.style.removeProperty('--op-ui-font');
+      }
+      if (codeFont !== 'default') {
+        html.setAttribute('data-orca-prism-code-font', '1');
+        html.style.setProperty('--op-code-font', codeFont);
+      } else {
+        html.removeAttribute('data-orca-prism-code-font');
+        html.style.removeProperty('--op-code-font');
+      }
+      html.setAttribute('data-orca-prism-ligatures', config.codeLigatures === false ? '0' : '1');
       if (effectiveSurface.surface !== 'auto') {
         html.setAttribute('data-orca-prism-surface', effectiveSurface.surface);
       } else {
@@ -434,6 +483,16 @@
         'data-orca-prism-glass',
         'data-orca-prism-surface',
         'data-orca-prism-popup-open',
+        'data-orca-prism-wallpaper',
+        'data-orca-prism-wp-tint',
+        'data-orca-prism-title-style',
+        'data-orca-prism-liquid-glass',
+        'data-orca-prism-bubble',
+        'data-orca-prism-ui-font',
+        'data-orca-prism-code-font',
+        'data-orca-prism-ligatures',
+        'data-orca-prism-perf',
+        'data-orca-prism-reduce-host-motion',
         'data-ag-cs-style',
         'data-ag-cs-theme',
         'data-ag-cs-palette',
@@ -449,6 +508,9 @@
         html.removeAttribute(attr);
       }
       html.style.removeProperty('--op-ambient-mul');
+      html.style.removeProperty('--op-ui-font');
+      html.style.removeProperty('--op-code-font');
+      html.style.removeProperty('--op-glass-strength');
     }
     const ctrlRoot = doc.getElementById(CTRL_ROOT_ID);
     if (ctrlRoot) {
@@ -3624,6 +3686,7 @@
 
   let wallpaperRuntime = null;
   let wallpaperColorSampler = null;
+  let liquidGlassController = null;
   let wallpaperThumbs = G.__orcaPrismWallpaperThumbs && typeof G.__orcaPrismWallpaperThumbs === 'object'
     ? { ...G.__orcaPrismWallpaperThumbs }
     : {};
@@ -3789,6 +3852,7 @@
 
     syncPopupAvoidance();
     syncWallpaperAndColor();
+    liquidGlassController?.apply?.(currentComposerEl, config);
     syncControlPanelInputs();
     positionControlPill();
     if (persist !== false) persistConfig();
@@ -4184,6 +4248,20 @@
     });
   }
 
+  if (G.__orcaPrismLiquidGlass?.createLiquidGlassController) {
+    liquidGlassController = G.__orcaPrismLiquidGlass.createLiquidGlassController({
+      doc,
+      win: window,
+      isMotionAllowed: () => config.motionLevel !== 'off' && config.motionLevel !== 'subtle' && !config.performanceMode,
+    });
+    cleanups.push(() => {
+      try {
+        liquidGlassController?.destroy?.();
+      } catch {}
+      liquidGlassController = null;
+    });
+  }
+
   if (config.enabled && config.prismRim) {
     rimController = mountPrismRimController();
   }
@@ -4228,6 +4306,7 @@
   if (config.enabled) updateAgentRunningAndTps(collectLiveTelemetry(currentComposerEl));
   effortBridge?.sync?.(currentComposerEl);
   opticsBridge?.sync?.(currentComposerEl);
+  liquidGlassController?.apply?.(currentComposerEl, config);
   rebuildMascotStage();
   mountControlPill();
   syncPopupAvoidance();
@@ -4319,6 +4398,7 @@
     periodicBridge?.sync?.();
     effortBridge?.sync?.(currentComposerEl);
     opticsBridge?.sync?.(currentComposerEl);
+    liquidGlassController?.apply?.(currentComposerEl, config);
     positionMascotStage();
     syncPopupAvoidance();
 
@@ -4340,16 +4420,39 @@
       syncPopupAvoidance();
     }
   };
+  let wpScrollTimer = 0;
+  let wpTypeTimer = 0;
   const onDocScroll = () => {
     if (!destroyed) {
       positionMascotStage();
       syncPopupAvoidance();
+      if (config.freezeOnScroll) {
+        wallpaperRuntime?.setScrolling?.(true);
+        clearTimeout(wpScrollTimer);
+        wpScrollTimer = setTimeout(() => {
+          wpScrollTimer = 0;
+          if (!destroyed) wallpaperRuntime?.setScrolling?.(false);
+        }, 220);
+      }
+    }
+  };
+  const onDocInputForPower = () => {
+    if (!destroyed && config.inputPriority) {
+      wallpaperRuntime?.setTyping?.(true);
+      clearTimeout(wpTypeTimer);
+      wpTypeTimer = setTimeout(() => {
+        wpTypeTimer = 0;
+        if (!destroyed) wallpaperRuntime?.setTyping?.(false);
+      }, 320);
     }
   };
   window.addEventListener('resize', onWindowResize, { passive: true });
   doc.addEventListener('scroll', onDocScroll, { passive: true, capture: true });
+  doc.addEventListener('input', onDocInputForPower, { passive: true, capture: true });
 
   cleanups.push(() => {
+    clearTimeout(wpScrollTimer);
+    clearTimeout(wpTypeTimer);
     if (popObsTimer) {
       clearTimeout(popObsTimer);
       popObsTimer = 0;
@@ -4358,6 +4461,7 @@
     clearInterval(syncTimer);
     window.removeEventListener('resize', onWindowResize);
     doc.removeEventListener('scroll', onDocScroll, { capture: true });
+    doc.removeEventListener('input', onDocInputForPower, { capture: true });
   });
 
   // --------------------------------------------------------------------------
@@ -4685,6 +4789,15 @@
       'data-orca-prism-popup-open',
       'data-orca-prism-wallpaper',
       'data-orca-prism-wp-tint',
+      'data-orca-prism-title-style',
+      'data-orca-prism-liquid-glass',
+      'data-orca-prism-bubble',
+      'data-orca-prism-ui-font',
+      'data-orca-prism-code-font',
+      'data-orca-prism-ligatures',
+      'data-orca-prism-perf',
+      'data-orca-prism-reduce-host-motion',
+      'data-orca-prism-docked',
       'data-ag-cs-style',
       'data-ag-cs-theme',
       'data-ag-cs-palette',
@@ -4700,6 +4813,10 @@
       html.removeAttribute(attr);
     }
     html.style.removeProperty('--op-ambient-mul');
+    html.style.removeProperty('--op-ui-font');
+    html.style.removeProperty('--op-code-font');
+    html.style.removeProperty('--op-glass-strength');
+    html.style.removeProperty('--op-dock-space');
     delete G.__orcaPrismVersion;
     delete G.__orcaPrismPushTelemetry;
     delete G.__orcaPrismQuotaRefreshState;

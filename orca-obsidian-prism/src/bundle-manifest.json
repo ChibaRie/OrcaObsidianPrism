@@ -14,6 +14,7 @@
     "src/wallpaper-scenes.js",
     "src/wallpaper-color.js",
     "src/wallpaper-runtime.js",
+    "src/liquid-glass.js",
     "vendor/motion-engine.js",
     "vendor/prism-rim-canvas.js",
     "vendor/dual-mascot-rig.js",
