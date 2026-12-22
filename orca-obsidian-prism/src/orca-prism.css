@@ -2484,8 +2484,16 @@ html[data-orca-prism="1"][data-orca-prism-wallpaper="1"] #root,
 html[data-orca-prism="1"][data-orca-prism-wallpaper="1"] #root .app-layout,
 html[data-orca-prism="1"][data-orca-prism-wallpaper="1"] #root .app-shell-frame,
 html[data-orca-prism="1"][data-orca-prism-wallpaper="1"] #root .tab-group-canvas,
-html[data-orca-prism="1"][data-orca-prism-wallpaper="1"] #root .app-shell-frame > .flex.flex-col.flex-1 {
+html[data-orca-prism="1"][data-orca-prism-wallpaper="1"] #root .app-shell-frame > .flex.flex-col.flex-1,
+html[data-orca-prism="1"][data-orca-prism-wallpaper="1"] #root [data-shell-card] [data-workspace-shell-content]:not([data-shell-card-page]),
+html[data-orca-prism="1"][data-orca-prism-wallpaper="1"] #root [data-shell-card] [data-workspace-shell-content][data-shell-card-below-header]:not([data-shell-card-page])::before,
+html[data-orca-prism="1"][data-orca-prism-wallpaper="1"] #root [data-workspace-shell-content]:not([data-shell-card-page]),
+html[data-orca-prism="1"][data-orca-prism-wallpaper="1"] #root [data-workspace-shell-content][data-shell-card-below-header]:not([data-shell-card-page])::before,
+html[data-orca-prism="1"][data-orca-prism-wallpaper="1"] #root .pane-card,
+html[data-orca-prism="1"][data-orca-prism-wallpaper="1"] #root .pane-card-slot,
+html[data-orca-prism="1"][data-orca-prism-wallpaper="1"] #root .bg-chat-pane {
   background: transparent !important;
+  background-color: transparent !important;
 }
 html[data-orca-prism="1"][data-orca-prism-wallpaper="1"] #root #workspace-list-region,
 html[data-orca-prism="1"][data-orca-prism-wallpaper="1"] #root .bg-worktree-sidebar,
@@ -2496,16 +2504,36 @@ html[data-orca-prism="1"][data-orca-prism-wallpaper="1"] #root .bg-app-canvas {
   backdrop-filter: blur(16px) saturate(1.16);
 }
 html[data-orca-prism="1"][data-orca-prism-wallpaper="1"] #root .native-chat-appearance,
-html[data-orca-prism="1"][data-orca-prism-wallpaper="1"] #root .bg-chat-canvas {
+html[data-orca-prism="1"][data-orca-prism-wallpaper="1"] #root [data-native-chat-root].bg-chat-canvas {
   background:
     linear-gradient(
       180deg,
-      color-mix(in srgb, var(--op-wp-base-bg, #0e0e11) 28%, transparent),
-      transparent 18%,
-      transparent 74%,
-      color-mix(in srgb, var(--op-wp-base-bg, #0e0e11) 18%, transparent)
+      color-mix(in srgb, var(--op-wp-base-bg, #0e0e11) 26%, transparent),
+      transparent 16%,
+      transparent 76%,
+      color-mix(in srgb, var(--op-wp-base-bg, #0e0e11) 20%, transparent)
     ),
     color-mix(in srgb, var(--op-wp-base-bg, #0e0e11) calc(var(--op-wp-conv-overlay, 0.18) * 100%), transparent) !important;
+}
+
+/* 壁纸 + 矩阵字符波纹叠加层：波纹浮于壁纸与半透阅读薄幕之上、聊天正文之下，形成通透全息叠层 */
+html[data-orca-prism="1"][data-orca-prism-wallpaper="1"][data-ag-cs-conv-ripple="1"][data-ag-cs-theme="dark"] {
+  --ag-cs-ripple-ink: #bcc6d8;
+}
+html[data-orca-prism="1"][data-orca-prism-wallpaper="1"][data-ag-cs-conv-ripple="1"] #orca-prism-matrix-ripple-layer {
+  background: transparent !important;
+  opacity: calc(var(--op-ambient-mul, 1) * 0.94);
+}
+html[data-orca-prism="1"][data-orca-prism-wallpaper="1"][data-ag-cs-conv-ripple="1"][data-ag-cs-theme="dark"] #orca-prism-matrix-ripple-layer .op-matrix-ripple-canvas {
+  filter:
+    drop-shadow(0 0 2px rgba(6, 8, 14, 0.72))
+    drop-shadow(0 0 6px color-mix(in srgb, var(--ag-cs-ripple-wave, var(--op-accent, #669df6)) 26%, transparent));
+}
+html[data-orca-prism="1"][data-orca-prism-wallpaper="1"][data-ag-cs-conv-ripple="1"][data-ag-cs-theme="light"] #orca-prism-matrix-ripple-layer {
+  opacity: calc(var(--op-ambient-mul, 1) * 0.88);
+}
+html[data-orca-prism="1"][data-orca-prism-wallpaper="1"][data-ag-cs-conv-ripple="1"][data-ag-cs-theme="light"] #orca-prism-matrix-ripple-layer .op-matrix-ripple-canvas {
+  filter: drop-shadow(0 0 2px rgba(255, 255, 255, 0.78));
 }
 html[data-orca-prism="1"][data-orca-prism-wallpaper="1"] #root .bg-chat-user-surface {
   background: color-mix(

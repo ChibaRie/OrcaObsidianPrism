@@ -146,3 +146,23 @@ test('壁纸智能取色：高饱和图像生成 4 色高可读调色板，中�
   assert.equal(neutral.length, 4);
   assert.deepEqual(scenesApi.SCENES, SCENES);
 });
+
+test('对话画布壁纸穿透与矩阵字符波纹叠加契约（CSS 与光学桥）', () => {
+  const css = fs.readFileSync(new URL('../src/orca-prism.css', import.meta.url), 'utf8');
+  const optics = fs.readFileSync(new URL('../src/orca-optics-bridge.js', import.meta.url), 'utf8');
+
+  // Orca 工作区壳层 ::before 实色底与 .bg-chat-pane 必须在壁纸模式下透明化，确保对话框可透出壁纸
+  assert.match(css, /\[data-orca-prism-wallpaper="1"\][\s\S]*\[data-workspace-shell-content\]\[data-shell-card-below-header\]:not\(\[data-shell-card-page\]\)::before/);
+  assert.match(css, /\[data-orca-prism-wallpaper="1"\][\s\S]*\.bg-chat-pane/);
+  assert.match(css, /\[data-orca-prism-wallpaper="1"\][\s\S]*\[data-native-chat-root\]\.bg-chat-canvas/);
+
+  // 壁纸与矩阵字符波纹同时开启时，必须提供透明叠加层与明暗双主题对比度光晕
+  assert.match(css, /html\[data-orca-prism="1"\]\[data-orca-prism-wallpaper="1"\]\[data-ag-cs-conv-ripple="1"\] #orca-prism-matrix-ripple-layer\s*\{[\s\S]*background:\s*transparent\s*!important/);
+  assert.match(css, /html\[data-orca-prism="1"\]\[data-orca-prism-wallpaper="1"\]\[data-ag-cs-conv-ripple="1"\]\[data-ag-cs-theme="dark"\] #orca-prism-matrix-ripple-layer \.op-matrix-ripple-canvas/);
+  assert.match(css, /html\[data-orca-prism="1"\]\[data-orca-prism-wallpaper="1"\]\[data-ag-cs-conv-ripple="1"\]\[data-ag-cs-theme="light"\] #orca-prism-matrix-ripple-layer \.op-matrix-ripple-canvas/);
+
+  // 光学桥需在壁纸状态/主色变化时失效缓存并调整叠层透明度与星云强度
+  assert.match(optics, /data-orca-prism-wallpaper/);
+  assert.match(optics, /--op-wp-tone-1/);
+  assert.match(optics, /wallpaperOn \? \(dark \? 0\.96 : 0\.86\)/);
+});

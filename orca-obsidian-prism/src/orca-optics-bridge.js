@@ -341,12 +341,15 @@
 
     function sampleRippleTokens(dark, spectrumName) {
       const cssThemeDark = html.getAttribute('data-ag-cs-theme') !== 'light';
+      const wpOn = html.getAttribute('data-orca-prism-wallpaper') === '1' ? '1' : '0';
+      const wpTint = html.getAttribute('data-orca-prism-wp-tint') === '1' ? '1' : '0';
+      const wpTone = wpOn === '1' ? html.style.getPropertyValue('--op-wp-tone-1').trim() : '';
       const key = `${dark ? 'd' : 'l'}|${cssThemeDark ? 'd' : 'l'}|${spectrumName}|${html.getAttribute('data-ag-cs-palette') || ''}|${
         html.getAttribute('data-ag-cs-light-preset') || ''
-      }|${html.getAttribute('data-ag-cs-accent') || ''}`;
+      }|${html.getAttribute('data-ag-cs-accent') || ''}|${wpOn}|${wpTint}|${wpTone}`;
       if (rippleTokens && rippleTokensKey === key) return rippleTokens;
       const core = G.__agCsRippleCore;
-      const fallbackInk = dark ? [146, 148, 156] : [82, 98, 126];
+      const fallbackInk = dark ? (wpOn === '1' ? [184, 194, 212] : [146, 148, 156]) : [82, 98, 126];
       const fallbackWave = dark
         ? [214, 218, 228]
         : spectrumName === 'mono'
@@ -364,8 +367,20 @@
       try {
         const cs = getComputedStyle(rippleCanvas || rippleHostEl || html);
         if (cssThemeDark === dark) {
-          ink = core?.parseCssColorToRgb?.(cs.getPropertyValue('--ag-cs-ripple-ink')) || fallbackInk;
-          wave = core?.parseCssColorToRgb?.(cs.getPropertyValue('--ag-cs-ripple-wave')) || fallbackWave;
+          const parsedInk = core?.parseCssColorToRgb?.(cs.getPropertyValue('--ag-cs-ripple-ink'));
+          const parsedWave = core?.parseCssColorToRgb?.(cs.getPropertyValue('--ag-cs-ripple-wave'));
+          if (parsedInk) ink = parsedInk;
+          if (parsedWave) wave = parsedWave;
+        }
+        if (wpOn === '1' && dark && wpTone) {
+          const toneRgb = core?.parseCssColorToRgb?.(wpTone);
+          if (toneRgb) {
+            ink = [
+              Math.round(ink[0] * 0.72 + toneRgb[0] * 0.28),
+              Math.round(ink[1] * 0.72 + toneRgb[1] * 0.28),
+              Math.round(ink[2] * 0.72 + toneRgb[2] * 0.28),
+            ];
+          }
         }
         const mono = cs.getPropertyValue('--font-mono').trim();
         if (mono) fontFamily = mono;
@@ -379,6 +394,7 @@
       const cfg = getCfg();
       const fallbackDark = typeof isDarkTheme === 'function' ? isDarkTheme() : true;
       const dark = detectHostSurfaceDark(fallbackDark);
+      const wallpaperOn = html.getAttribute('data-orca-prism-wallpaper') === '1';
       const spectrum = resolveSpectrumName();
       const amb = Math.max(0, Math.min(1, Number(cfg.ambientIntensity ?? 1)));
       const tok = sampleRippleTokens(dark, spectrum);
@@ -410,8 +426,8 @@
         dark,
         fontFamily: tok.fontFamily,
         conv: true,
-        alphaScale: amb <= 0.001 ? 0 : dark ? 0.85 : 0.76,
-        nebulaLiftScale: 0.75,
+        alphaScale: amb <= 0.001 ? 0 : wallpaperOn ? (dark ? 0.96 : 0.86) : dark ? 0.85 : 0.76,
+        nebulaLiftScale: wallpaperOn ? 0.62 : 0.75,
         auraLiftScale: dark ? 0.75 : 0.65,
         prismStrength: amb * (spectrum === 'mono' ? 0.45 : 1),
         ambientIntensity: amb,
