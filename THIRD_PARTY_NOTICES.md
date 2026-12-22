@@ -2,7 +2,7 @@
 
 > **非官方社区适配与非背书声明（Non-Affiliation & Non-Endorsement）**
 >
-> `orca-obsidian-prism`（<https://github.com/Tisu769871669/orca-obsidian-prism>）是由社区维护者 `Tisu769871669` 于 **2026-12-03** 发布并持续维护的**非官方 Orca 适配移植版**，遵循 **GNU General Public License v3.0 only (`GPL-3.0-only`)** 开源发布。
+> `OrcaObsidianPrism`（<https://github.com/ChibaRie/OrcaObsidianPrism>）是基于 `Tisu769871669/orca-obsidian-prism`（<https://github.com/Tisu769871669/orca-obsidian-prism>，2026-12-03 初版）持续独立演进的**非官方 Orca 适配移植版**，遵循 **GNU General Public License v3.0 only (`GPL-3.0-only`)** 开源发布。
 > 本项目与上游 **Obsidian Prism (`RMvdesi`)** 及目标宿主 **Orca (`Stably AI`)** 均无官方隶属或背书关系。
 
 ## 本项目与上游/宿主关系总览
@@ -38,7 +38,7 @@
 ## 借鉴与移植的姐妹开源项目（`GPL-3.0-only`）
 
 - **[XiGuaOhh/codex-prism](https://github.com/XiGuaOhh/codex-prism)**（`GPL-3.0-only`，作者：XiGuaOhh 及社区贡献者）：
-  - 本 fork 移植并适配了其壁纸画廊与本地库管理、内置 `Prism-Spectrum` 视频及 6 套程序化风景壁纸、壁纸智能取色、Windows Wallpaper Engine（Steam 创意工坊与本地项目发现、视频/WebM 流式播放、场景帧采集与独立音轨）、液态玻璃折射、沉浸式标题栏、自定义字体、智能节能与 Shadow DOM Prism Dock 交互设计。
+  - 本仓库移植并适配了其壁纸画廊与本地库管理、内置 `Prism-Spectrum` 视频及 6 套程序化风景壁纸、壁纸智能取色、Windows Wallpaper Engine（Steam 创意工坊与本地项目发现、视频/WebM 流式播放、场景帧采集与独立音轨）、液态玻璃折射、沉浸式标题栏、自定义字体、智能节能与 Shadow DOM Prism Dock 交互设计。
 
 --- BEGIN UPSTREAM GPL NOTICE ---
 # Third-Party Open Source Notices & Upstream Credits

@@ -3,14 +3,14 @@
   "version": "2.7.1",
   "description": "Unofficial community port of RMvdesi/obsidian-prism (GPL-3.0-only) for Orca — Orca 非官方社区适配版黑曜棱镜光学皮肤与动效套件（2D/3D 元素周期表模型选择器、星空粒子推理强度滑块与 WebGL2 切面水晶条、6 主题 × 4 强调色光学表面、对话光晕与流式编排、物理液体试管与像素桌宠生态）",
   "license": "GPL-3.0-only",
-  "author": "Tisu769871669 (Unofficial Orca Port; Upstream Original Author: RMvdesi)",
+  "author": "ChibaRie (Standalone Maintainer; Initial Orca Port: Tisu769871669; Upstream Original Author: RMvdesi)",
   "repository": {
     "type": "git",
-    "url": "https://github.com/Tisu769871669/orca-obsidian-prism.git"
+    "url": "https://github.com/ChibaRie/OrcaObsidianPrism.git"
   },
-  "homepage": "https://github.com/Tisu769871669/orca-obsidian-prism#readme",
+  "homepage": "https://github.com/ChibaRie/OrcaObsidianPrism#readme",
   "bugs": {
-    "url": "https://github.com/Tisu769871669/orca-obsidian-prism/issues"
+    "url": "https://github.com/ChibaRie/OrcaObsidianPrism/issues"
   },
   "keywords": [
     "orca",

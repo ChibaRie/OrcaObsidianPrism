@@ -74,8 +74,8 @@ This repository ships two companion packages that can be used together or indepe
 ### 1. Install the Optical UI & Motion Suite (`orca-obsidian-prism/`)
 
 ```bash
-git clone https://github.com/Tisu769871669/orca-obsidian-prism.git
-cd orca-obsidian-prism/orca-obsidian-prism
+git clone https://github.com/ChibaRie/OrcaObsidianPrism.git
+cd OrcaObsidianPrism/orca-obsidian-prism
 
 # 1. Install (adds --remote-debugging-port=0 to Orca shortcuts, sets up silent startup, and starts daemon)
 npm run install:skin
@@ -125,7 +125,7 @@ If you run your own compatible telemetry / health-check server (optionally servi
 
 ## Testing & Upstream Synchronization
 
-The project includes 12 zero-dependency unit test suites covering quota parsing, CC Pro explicit proxy & static leak checks, multi-pool routing, telemetry view-model isolation, capsule effort slider bridging, single-flight de-duplication, local-config fallbacks, session-level KV matching & Plan A audits, stream telemetry, shortcut round-trips, compact advice, and upstream `vendor/` API contracts:
+The project includes 17 zero-dependency unit test suites covering quota parsing, CC Pro explicit proxy & static leak checks, multi-pool routing, telemetry view-model isolation, capsule effort slider bridging, single-flight de-duplication, local-config fallbacks, session-level KV matching & Plan A audits, stream telemetry, shortcut round-trips, compact advice, Wallpaper Studio & overlay compositing, Wallpaper Engine integration, Prism Dock, and upstream `vendor/` API contracts:
 
 ```bash
 cd orca-obsidian-prism
@@ -143,6 +143,6 @@ node ./scripts/sync-upstream.mjs --check --upstream-dir <path-to-upstream-repo>
 ## License & Upstream Credits
 
 - This repository as a whole is licensed under **GNU General Public License v3.0 only (`GPL-3.0-only`)**. See [`LICENSE`](./LICENSE) for the full text.
-- Deep appreciation to **[RMvdesi/obsidian-prism](https://github.com/RMvdesi/obsidian-prism)** (`RMvdesi` and community contributors) for the original optical UI, motion, and WebGL2 engines, as well as the permissively licensed (MIT) upstream projects absorbed therein (`0DNANCY/agy-claude-style`, `ATtacK030130/antigrative-dashboard`, `LLYSH-HANNARI/antigravity-Codex-Claude-effort-slider`, `yiheng8023/antigravity-chinese`, `wp3171216237/dsh-TUI`, etc.). All original copyright notices, `NOTICE` terms, and MIT license texts are preserved verbatim in [`NOTICE`](./NOTICE) and [`THIRD_PARTY_NOTICES.md`](./THIRD_PARTY_NOTICES.md).
+- Deep appreciation to **[RMvdesi/obsidian-prism](https://github.com/RMvdesi/obsidian-prism)** (`RMvdesi` and community contributors), **[Tisu769871669/orca-obsidian-prism](https://github.com/Tisu769871669/orca-obsidian-prism)** (original Orca port), and **[XiGuaOhh/codex-prism](https://github.com/XiGuaOhh/codex-prism)** (Wallpaper Studio, Wallpaper Engine & Prism Dock inspiration), as well as the permissively licensed (MIT) upstream projects absorbed therein (`0DNANCY/agy-claude-style`, `ATtacK030130/antigrative-dashboard`, `LLYSH-HANNARI/antigravity-Codex-Claude-effort-slider`, `yiheng8023/antigravity-chinese`, `wp3171216237/dsh-TUI`, etc.). All original copyright notices, `NOTICE` terms, and MIT license texts are preserved verbatim in [`NOTICE`](./NOTICE) and [`THIRD_PARTY_NOTICES.md`](./THIRD_PARTY_NOTICES.md).
 - Built to integrate non-invasively with **[stablyai/orca](https://github.com/stablyai/orca)** (MIT License).
 - Any redistribution or derivative work based on this repository must remain open-source under **GPL-3.0-only** and comply with GPL-3.0 Sections 5 & 7 (complete source availability, preserved attribution/notices, prominent modification dates, and non-endorsement).

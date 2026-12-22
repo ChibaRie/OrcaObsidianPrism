@@ -57,6 +57,11 @@
   - 默认纯本地只读模式，**不向任何硬编码私有服务器发请求**；
   - 安装仅向本地 Orca 快捷方式追加 `--remote-debugging-port=0` 并备份原始参数，卸载时 100% 原样还原。
 
+### 4. 壁纸画廊、Wallpaper Engine 与 Prism Dock（`ChibaRie/OrcaObsidianPrism` 扩展）
+- **壁纸画廊与智能取色**：支持内置 `Prism-Spectrum` 动态视频壁纸、6 套离线程序化风景壁纸、本地图片/视频导入（最多 16 项、缩略图缓存、收藏与最近记录）以及 4 阶可读强调色自动取色。
+- **Windows Wallpaper Engine 集成**：自动扫描本机 Steam 创意工坊（`431960`）与 `projects/myprojects` 壁纸库，支持视频 / WebM 大文件流式窗口播放、场景帧采集与独立音轨开关。
+- **对话区壁纸穿透 + 矩阵字符波纹叠加**：壁纸无缝透出对话画布与 Windows 原生最小化 / 窗口化 / 关闭标题栏按钮区域，并与矩阵字符波纹形成清晰叠层；同时提供沉浸式标题栏（通透 / 磨砂 / 沉浸）、液态玻璃折射、气泡材质、自定义界面/代码字体、智能节能、全宽宠物舞台与 Shadow DOM **Prism Dock** 侧栏控制台。
+
 ---
 
 ## 环境要求
@@ -74,8 +79,8 @@
 ### 一、安装光学皮肤与动效守护套件（`orca-obsidian-prism/`）
 
 ```bash
-git clone https://github.com/Tisu769871669/orca-obsidian-prism.git
-cd orca-obsidian-prism/orca-obsidian-prism
+git clone https://github.com/ChibaRie/OrcaObsidianPrism.git
+cd OrcaObsidianPrism/orca-obsidian-prism
 
 # 1. 一键安装（为本机 Orca 快捷方式配置 --remote-debugging-port=0、配置开机静默守护并启动后台守护进程）
 npm run install:skin
@@ -131,7 +136,7 @@ cp ./orca-obsidian-prism/local.config.example.json ./orca-obsidian-prism/local.c
 
 ## 测试与上游同步机制
 
-项目内置 12 套零外部依赖单元测试（覆盖配额解析、CC Pro 显式代理与静态脱敏检查、多池防串池路由、遥测视图模型、新版推理滑块桥接、单飞去重、本地配置降级、会话级 KV 防串台与 Plan A 审计、流式遥测、快捷方式无损往返、Compact 顾问与上游 `vendor/` 契约验证）：
+项目内置 17 套零外部依赖单元测试（覆盖配额解析、CC Pro 显式代理与静态脱敏检查、多池防串池路由、遥测视图模型、新版推理滑块桥接、单飞去重、本地配置降级、会话级 KV 防串台与 Plan A 审计、流式遥测、快捷方式无损往返、Compact 顾问、壁纸画廊与叠加契约、Wallpaper Engine、Prism Dock 与上游 `vendor/` 契约验证）：
 
 ```bash
 cd orca-obsidian-prism
@@ -178,6 +183,6 @@ node ./scripts/sync-upstream.mjs --check --upstream-dir <上游本地目录>
 ## 开源许可与上游致谢
 
 - 本项目整体（含所有 Orca 适配层代码、脚本与主题清单）严格遵循 **GNU General Public License v3.0 only (`GPL-3.0-only`)** 开源发布，完整协议文本见 [`LICENSE`](./LICENSE)。
-- 衷心感谢上游项目 **[RMvdesi/obsidian-prism](https://github.com/RMvdesi/obsidian-prism)**（原作者 **RMvdesi** 及社区贡献者）构建了卓越的光学、物理与 WebGL2 渲染引擎，以及其所吸收的 MIT 上游社区项目（`0DNANCY/agy-claude-style`、`ATtacK030130/antigrative-dashboard`、`LLYSH-HANNARI/antigravity-Codex-Claude-effort-slider`、`yiheng8023/antigravity-chinese`、`wp3171216237/dsh-TUI` 等），全部原始版权声明与 MIT 许可全文均完整保留在 [`NOTICE`](./NOTICE) 与 [`THIRD_PARTY_NOTICES.md`](./THIRD_PARTY_NOTICES.md)。
+- 衷心感谢上游项目 **[RMvdesi/obsidian-prism](https://github.com/RMvdesi/obsidian-prism)**（原作者 **RMvdesi** 及社区贡献者）、**[Tisu769871669/orca-obsidian-prism](https://github.com/Tisu769871669/orca-obsidian-prism)**（初版 Orca 适配移植维护者）与 **[XiGuaOhh/codex-prism](https://github.com/XiGuaOhh/codex-prism)**（壁纸画廊、Wallpaper Engine 与 Prism Dock 交互设计来源），以及其所吸收的 MIT 上游社区项目（`0DNANCY/agy-claude-style`、`ATtacK030130/antigrative-dashboard`、`LLYSH-HANNARI/antigravity-Codex-Claude-effort-slider`、`yiheng8023/antigravity-chinese`、`wp3171216237/dsh-TUI` 等），全部原始版权声明与许可全文均完整保留在 [`NOTICE`](./NOTICE) 与 [`THIRD_PARTY_NOTICES.md`](./THIRD_PARTY_NOTICES.md)。
 - 感谢 **[stablyai/orca](https://github.com/stablyai/orca)**（MIT License）提供开放的 Agent 开发环境。
 - 如您基于本仓库进行二次分发或衍生开发，请同样遵守 **GPL-3.0-only** 及其第 5、7 条关于公开对应源代码、保留完整版权/NOTICE 声明、标注修改日期及非官方背书的要求。
