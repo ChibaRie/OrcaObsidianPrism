@@ -14,6 +14,7 @@ import {
   MAX_IMAGE_BYTES,
   MAX_VIDEO_BYTES,
   createDefaultWallpaperConfig,
+  getWallpaperDataRoot,
   normalizeWallpaperConfig,
   readSpectrumPreviewDataUrl,
   readWallpaperPreviews,
@@ -21,6 +22,7 @@ import {
   resolveActiveWallpaperDiskAsset,
   saveWallpaperBuffer,
 } from './wallpaper-store.mjs';
+import { createEngine as createWallpaperEngine } from './wallpaper-engine/service.mjs';
 
 const ROOT_DIR = fileURLToPath(new URL('../', import.meta.url));
 export const CONFIG_PATH = path.join(ROOT_DIR, 'config.json');
@@ -204,6 +206,24 @@ export function buildInjectionBundle({
 
 const attachedSessions = new Map();
 const pendingWallpaperUploads = new WeakMap();
+const wallpaperEngineService = createWallpaperEngine(getWallpaperDataRoot());
+
+function getEngineEntry(session) {
+  if (session._weEntry) return session._weEntry;
+  const entry = {
+    ready: true,
+    attaching: false,
+    session: {
+      get closed() {
+        return Boolean(session.client?.closed);
+      },
+      evaluate: (expr) => evaluate(session.client, expr),
+      wallpaperURL: ({ file, size, mime }) => session.client.createFileBlobUrl(file, size, mime),
+    },
+  };
+  session._weEntry = entry;
+  return entry;
+}
 
 async function deliverWallpaperAssetToSession(session, cfg = readConfig()) {
   if (!session?.client || session.client.closed) return;
@@ -271,6 +291,16 @@ function handleHostCall(session, rawPayload) {
   }
   const type = String(msg?.type || '');
   if (!type) return;
+
+  if (type === 'engineGallery') {
+    wallpaperEngineService.open(getEngineEntry(session));
+    return;
+  }
+
+  if (type === 'enginePreferences') {
+    wallpaperEngineService.save(getEngineEntry(session), msg);
+    return;
+  }
 
   if (type === 'requestWallpaperSync') {
     const cfg = readConfig();
@@ -632,6 +662,7 @@ export async function syncOnce({ keepSession = true, service = quotaService } = 
         session.telemetryPushed = true;
         session.pushedWallpaperKey = '';
         await deliverWallpaperAssetToSession(session);
+        if (keepSession) wallpaperEngineService.attach(getEngineEntry(session));
         session.lastLocalKvAt = Date.now();
         session.lastLocalKvDigest = computeLocalKvDigest(payload?.sessionCatalog?.local);
         result.injected += 1;
@@ -744,6 +775,7 @@ async function main() {
   const cleanup = () => {
     stopped = true;
     clearTimeout(timer);
+    wallpaperEngineService.stop().catch(() => {});
     for (const session of attachedSessions.values()) session.client.close();
     attachedSessions.clear();
     if (readDaemonPid() === process.pid) fs.rmSync(PID_PATH, { force: true });

@@ -4448,6 +4448,12 @@
     }
   };
 
+  G.__orcaPrismResampleWallpaperColor = (mediaEl) => {
+    if (destroyed) return;
+    const shouldTint = Boolean(config.enabled && config.autoTint !== false && config.accentTone === 'follow' && mediaEl);
+    wallpaperColorSampler?.apply?.(mediaEl || null, shouldTint);
+  };
+
   G.__orcaPrismUpdateConfig = (nextCfg, options = {}) => {
     if (destroyed || !nextCfg || typeof nextCfg !== 'object') return;
     const prevMascot = config.mascot;
