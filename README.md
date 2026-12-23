@@ -191,11 +191,11 @@ npm run uninstall:skin
 如果你**只需要 6 套配色、语法高亮、静态底纹与 16 色终端主题**（或想与上面的完整守护套件搭配使用）：
 
 1. 打开 Orca **设置 → 插件**（快捷键 `Ctrl + Shift + Y`）。
-2. 点击右上角 **`+ 添加插件`**，在弹窗中切换到 **`Git URL`** 标签页（社区目录收录后也可直接搜索 `Orca Obsidian Prism`）。
-3. 粘贴仓库地址并点击 **继续**，随后启用 **`Orca Obsidian Prism · 主题包 (Themes Only)`** 即可：
+2. 点击右上角 **`+ 添加插件`**，在弹窗中切换到 **`Git URL`** 标签页（社区目录收录后也可直接搜索 `Obsidian Prism for Orca`）。
+3. 粘贴纯主题包仓库地址并点击 **继续**，随后启用 **`Obsidian Prism for Orca · 主题包 (Themes Only)`** 即可：
 
 ```text
-https://github.com/ChibaRie/OrcaObsidianPrism
+https://github.com/ChibaRie/obsidian-prism-themes-orca
 ```
 
 > 再次提醒：仅通过插件页安装**不会启用**矩阵字符波纹、Prism Dock、Wallpaper Engine 与桌宠；如需完整动效，请完成上面的 **第一步 `npm run install:skin`**。

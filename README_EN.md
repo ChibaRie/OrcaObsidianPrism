@@ -189,11 +189,11 @@ npm run uninstall:skin
 If you **only want the 6 static UI & 16-color terminal themes** (or want to pair them with the full CDP suite above):
 
 1. Open Orca **Settings → Plugins** (`Ctrl + Shift + Y`).
-2. Click **`+ Add Plugin`** in the top-right corner and switch to the **`Git URL`** tab (or search `Orca Obsidian Prism` once indexed in the community directory).
-3. Paste the URL below, click **Continue**, and enable **`Orca Obsidian Prism · 主题包 (Themes Only)`**:
+2. Click **`+ Add Plugin`** in the top-right corner and switch to the **`Git URL`** tab (or search `Obsidian Prism for Orca` once indexed in the community directory).
+3. Paste the pure theme repository URL below, click **Continue**, and enable **`Obsidian Prism for Orca · 主题包 (Themes Only)`**:
 
 ```text
-https://github.com/ChibaRie/OrcaObsidianPrism
+https://github.com/ChibaRie/obsidian-prism-themes-orca
 ```
 
 > Reminder: Installing from Orca Plugins alone **will not enable** matrix ripples, Prism Dock, Wallpaper Engine, or pixel mascots — run **Step 1 (`npm run install:skin`)** for the complete optical suite.
