@@ -2498,10 +2498,20 @@ html[data-orca-prism="1"][data-orca-prism-wallpaper="1"] #root .bg-chat-pane {
 html[data-orca-prism="1"][data-orca-prism-wallpaper="1"] #root #workspace-list-region,
 html[data-orca-prism="1"][data-orca-prism-wallpaper="1"] #root .bg-worktree-sidebar,
 html[data-orca-prism="1"][data-orca-prism-wallpaper="1"] #root .bg-sidebar,
+html[data-orca-prism="1"][data-orca-prism-wallpaper="1"] #root .bg-shell-frame,
 html[data-orca-prism="1"][data-orca-prism-wallpaper="1"] #root [data-right-sidebar-panel-column],
 html[data-orca-prism="1"][data-orca-prism-wallpaper="1"] #root .bg-app-canvas {
   background: color-mix(in srgb, var(--op-wp-side-bg, #09090b) calc(var(--op-wp-panel-alpha, 0.56) * 100%), transparent) !important;
   backdrop-filter: blur(16px) saturate(1.16);
+}
+/* 适配新版 Orca 侧栏底部「已完成」吸底栏（bg-linear-to-b to-worktree-sidebar）不遮挡壁纸 */
+html[data-orca-prism="1"][data-orca-prism-wallpaper="1"] #root :is(#workspace-list-region, [data-sidebar-content-shell], [data-sidebar-threads-split]) :is(.to-worktree-sidebar, .from-worktree-sidebar, .to-sidebar, .from-sidebar) {
+  background-color: transparent !important;
+  background-image: linear-gradient(
+    to bottom,
+    transparent,
+    color-mix(in srgb, var(--op-wp-side-bg, #09090b) calc(var(--op-wp-panel-alpha, 0.56) * 35%), transparent) 8px
+  ) !important;
 }
 html[data-orca-prism="1"][data-orca-prism-wallpaper="1"] #root .native-chat-appearance,
 html[data-orca-prism="1"][data-orca-prism-wallpaper="1"] #root [data-native-chat-root].bg-chat-canvas {
@@ -2673,7 +2683,7 @@ html[data-orca-prism="1"][data-orca-prism-ligatures="1"] :is(pre, code) {
 }
 
 /* Prism 轻量模式与简化 Orca 过渡动效 */
-html[data-orca-prism="1"][data-orca-prism-perf="1"] #root :is(.bg-worktree-sidebar, .bg-sidebar, .bg-chat-user-surface, .native-chat-composer-card, .titlebar-left, .right-sidebar-header-inset) {
+html[data-orca-prism="1"][data-orca-prism-perf="1"] #root :is(.bg-worktree-sidebar, .bg-sidebar, .bg-shell-frame, .bg-chat-user-surface, .native-chat-composer-card, .titlebar-left, .right-sidebar-header-inset) {
   backdrop-filter: none !important;
 }
 html[data-orca-prism="1"][data-orca-prism-reduce-host-motion="1"] #root :is(.worktree-sidebar-scrollbar, .native-chat-appearance, .native-chat-composer-card, .bg-chat-user-surface, [role="menu"], [role="listbox"]) {
