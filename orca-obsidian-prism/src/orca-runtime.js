@@ -299,10 +299,40 @@
   // 方案 A（只读协议流旁路）+ 方案 B（DOM MutationObserver 兜底）按 sessionId 彻底隔离的流式遥测引擎
   const streamLib = G.__orcaPrismStreamTelemetry || null;
   const streamTracker = streamLib?.createSessionStreamTracker?.({ pauseGapMs: 1500, maxSessions: 32 }) || null;
-  // 按 conversationKey + 模型维度隔离的展示作用域状态机（切会话 / 切模型 / 切工作区即时作废上一作用域展示）
+  // 按 conversationKey + 模型维度隔离的展示作用域状态机（每分屏输入卡片独立隔离，切会话 / 切模型即时作废上一作用域展示）
   const conversationScope = telemetryView()?.createConversationScope?.() || null;
+  const composerScopeMap = new WeakMap();
   let lastConversationInfo = null;
   let lastScopeHadIdentity = false;
+  let visibleComposerEls = [];
+  let lastFocusedComposerEl = null;
+
+  function getComposerScopeState(composerEl) {
+    if (!composerEl || typeof composerEl !== 'object') {
+      return {
+        scope: conversationScope,
+        getLastHadIdentity: () => lastScopeHadIdentity,
+        setLastHadIdentity: (v) => {
+          lastScopeHadIdentity = Boolean(v);
+        },
+      };
+    }
+    let entry = composerScopeMap.get(composerEl);
+    if (!entry) {
+      entry = {
+        scope: telemetryView()?.createConversationScope?.() || null,
+        lastHadIdentity: false,
+      };
+      composerScopeMap.set(composerEl, entry);
+    }
+    return {
+      scope: entry.scope,
+      getLastHadIdentity: () => entry.lastHadIdentity,
+      setLastHadIdentity: (v) => {
+        entry.lastHadIdentity = Boolean(v);
+      },
+    };
+  }
   const statusSubEntries = new Map();
   const runtimeEnvNameMap = new Map();
   let runtimeEnvListLoading = false;
@@ -567,6 +597,7 @@
    */
   function scanOrcaComposerBoxes() {
     if (!config.enabled) {
+      visibleComposerEls = [];
       for (const prev of doc.querySelectorAll('[data-ag-cs-prism-box="1"], [data-orca-prism-composer="1"]')) {
         prev.removeAttribute('data-ag-cs-prism-box');
         prev.removeAttribute('data-orca-prism-composer');
@@ -574,6 +605,7 @@
       return null;
     }
     const marked = new Set();
+    const visibleList = [];
     let primaryComposer = null;
     let bestScore = -1;
 
@@ -584,8 +616,17 @@
       const r = card.getBoundingClientRect();
       if (r.width < 260 || r.height < 52 || r.left < 220) continue;
       marked.add(card);
+      visibleList.push(card);
       card.setAttribute('data-orca-prism-composer', '1');
-      const score = r.bottom * 1.4 + Math.min(r.width, 960) * 0.5;
+      const paneCard = card.closest?.('[data-pane-card]');
+      const isFocusedPane = Boolean(
+        card.matches?.(':focus-within') ||
+          paneCard?.matches?.(':focus-within') ||
+          paneCard?.getAttribute?.('data-active-pane') === 'true'
+      );
+      const isLastFocused = Boolean(lastFocusedComposerEl && lastFocusedComposerEl === card);
+      const focusBonus = isFocusedPane ? 100_000 : isLastFocused ? 50_000 : 0;
+      const score = focusBonus + r.bottom * 1.4 + Math.min(r.width, 960) * 0.5;
       if (score > bestScore) {
         bestScore = score;
         primaryComposer = card;
@@ -602,6 +643,7 @@
           if (r.width >= 280 && r.height >= 56 && r.height < window.innerHeight * 0.5 && r.left >= 220) {
             if (cur.querySelector('textarea, [contenteditable="true"], [data-lexical-editor="true"]')) {
               marked.add(cur);
+              visibleList.push(cur);
               cur.setAttribute('data-orca-prism-composer', '1');
               primaryComposer = cur;
               break;
@@ -610,6 +652,8 @@
         }
       }
     }
+
+    visibleComposerEls = visibleList;
 
     const rimEnabled = Boolean(config.enabled) && Boolean(config.prismRim);
     for (const prev of doc.querySelectorAll('[data-ag-cs-prism-box="1"], [data-orca-prism-composer="1"]')) {
@@ -886,7 +930,9 @@
    * 采集当前可见会话的定位上下文（严格区分本机工作区会话、远端 Bot 会话与空白 0 轮会话）
    */
   function buildVisibleSessionContext(composerEl, fiberState, modelRaw, usedTokens, hasContextData, streamMeta) {
-    const pane = composerEl?.closest?.('.native-chat-appearance') || hostBridge()?.findVisibleChatPane?.(doc) || null;
+    const pane = composerEl
+      ? composerEl.closest?.('.native-chat-appearance') || null
+      : hostBridge()?.findVisibleChatPane?.(doc) || null;
     const worktreePath = String(fiberState?.worktreePath || '');
 
     // 读取输入框正下方的轻量宿主/Bot 信息条（如 "198.51.100.10 bot-alpha" 或 "local my-project"）
@@ -927,13 +973,18 @@
       }
     }
 
-    // 优先采用协议层 subscribeStatus / Fiber 的官方 conversationName，绝不误取无关侧边栏标题
+    // 优先采用协议层 subscribeStatus / Fiber 的官方 conversationName，分屏场景严格限定在本窗格内，绝不误取其他窗格标题
     let tabTitle = String(streamMeta?.conversationName || fiberState?.conversationName || '').trim().slice(0, 100);
     if (!tabTitle) {
       try {
+        const paneCard = composerEl?.closest?.('[data-pane-card]') || null;
+        const multiPane = doc.querySelectorAll('[data-pane-card]').length > 1;
         const activeItem =
-          doc.querySelector('[role="tab"][aria-selected="true"]') ||
-          doc.querySelector('aside [aria-selected="true"], aside [data-active="true"], aside [data-selected="true"]');
+          paneCard?.querySelector?.('[role="tab"][aria-selected="true"]') ||
+          (!multiPane
+            ? doc.querySelector('[role="tab"][aria-selected="true"]') ||
+              doc.querySelector('aside [aria-selected="true"], aside [data-active="true"], aside [data-selected="true"]')
+            : null);
         tabTitle = (activeItem?.textContent || '').trim().slice(0, 80);
       } catch {}
     }
@@ -991,11 +1042,16 @@
 
   /**
    * 采集当前可见会话的模型、Fiber 真实上下文窗口、对应真实配额池、吞吐速率与真实会话级缓存命中率
+   * 严格按 composerEl 隔离窗格：传入 composerEl 时绝不回退全文档查找模型或上下文按钮，杜绝子对话串读主对话窗口
    */
-  function collectLiveTelemetry(composerEl) {
+  function collectLiveTelemetry(composerEl, options = {}) {
+    const isScoped = Boolean(composerEl);
+    const isPrimary = options.isPrimary ?? (!isScoped || composerEl === currentComposerEl);
     const scope = composerEl || doc;
     const br = hostBridge();
-    const modelBtn = br?.findVisibleModelButton?.(scope) || br?.findVisibleModelButton?.(doc) || null;
+    const modelBtn = isScoped
+      ? br?.findVisibleModelButton?.(scope) || null
+      : br?.findVisibleModelButton?.(doc) || null;
     const fiberState = modelBtn ? br?.readOrcaFiberState?.(modelBtn) : null;
 
     // 1) 当前模型与推理强度
@@ -1034,10 +1090,13 @@
     const recomputeUsedPct = () =>
       maxTokens > 0 ? Math.max(0, Math.min(100, Math.round((usedTokens / maxTokens) * 100))) : 0;
 
-    const ctxBtn =
-      [...(scope.querySelectorAll?.('button[aria-label^="上下文 "], button[aria-label^="Context "]') || [])].find(isElVisible) ||
-      [...doc.querySelectorAll('button[aria-label^="上下文 "], button[aria-label^="Context "]')].find(isElVisible) ||
-      null;
+    const paneScope = isScoped ? composerEl.closest?.('.native-chat-appearance') || null : null;
+    const ctxBtn = isScoped
+      ? [...(composerEl.querySelectorAll?.('button[aria-label^="上下文 "], button[aria-label^="Context "]') || [])].find(isElVisible) ||
+        [...(paneScope?.querySelectorAll?.('button[aria-label^="上下文 "], button[aria-label^="Context "]') || [])].find(isElVisible) ||
+        null
+      : [...doc.querySelectorAll('button[aria-label^="上下文 "], button[aria-label^="Context "]')].find(isElVisible) ||
+        null;
 
     const fiberCtx = fiberState?.contextUsage && typeof fiberState.contextUsage === 'object' ? fiberState.contextUsage : null;
     const fiberWinRaw = Number(fiberCtx?.windowTokens ?? fiberCtx?.maxTokens ?? fiberCtx?.contextWindow ?? fiberCtx?.limit);
@@ -1089,7 +1148,7 @@
       streamLib?.buildScopedSessionKey?.(baseSessionKey, liveProviderKey, modelRaw, liveEnvId) ||
       `${liveEnvId || 'local'}::${baseSessionKey}::${liveProviderKey}`;
 
-    if (config.enabled && !destroyed) {
+    if (config.enabled && !destroyed && isPrimary) {
       syncActiveProtocolSubscription(liveSessionId, liveEnvId, sessionKey);
     }
 
@@ -1125,12 +1184,13 @@
         worktreePath: fiberState?.worktreePath,
         modelRaw: modelRaw || modelName,
       }) || sessionKey;
-    // 身份门控：已锁定有身份会话后，单帧 Fiber 读取失败（按钮重渲染）不得被误判为切会话，避免钉选标签被重置与「同步中」闪烁
+    // 身份门控（按窗格独立作用域）：已锁定有身份会话后，单帧 Fiber 读取失败（按钮重渲染）不得被误判为切会话，多窗格并发同步互不干扰
+    const scopeState = getComposerScopeState(composerEl);
     const scopeHasIdentity = Boolean(liveSessionId || fiberState?.tabId);
-    const canObserveScope = Boolean(conversationScope) && (scopeHasIdentity || !lastScopeHadIdentity);
-    if (canObserveScope) lastScopeHadIdentity = scopeHasIdentity;
+    const canObserveScope = Boolean(scopeState.scope) && (scopeHasIdentity || !scopeState.getLastHadIdentity());
+    if (canObserveScope) scopeState.setLastHadIdentity(scopeHasIdentity);
     const scopeInfo = canObserveScope
-      ? conversationScope.observe({
+      ? scopeState.scope.observe({
           baseKey: conversationKey,
           modelKey: tv?.normalizeModelScope ? tv.normalizeModelScope(modelRaw || modelName) : String(modelRaw || modelName),
           fingerprint: tv?.metricsFingerprint ? tv.metricsFingerprint(streamMeta) : '',
@@ -1146,7 +1206,7 @@
           suppressCarryover: false,
           sinceSwitchMs: Infinity,
         };
-    if (scopeInfo.changed && scopeInfo.generation > 1) onConversationScopeChanged(scopeInfo);
+    if (isPrimary && scopeInfo.changed && scopeInfo.generation > 1) onConversationScopeChanged(scopeInfo);
 
     // 4.2) 守护进程每会话扩展字段（严格身份校验：异会话 / 无身份 / 非法数值一律拒收）
     const sessionExt = tv?.pickSessionExtension
@@ -1186,13 +1246,14 @@
       ? tv.mergeExtensionIntoSessionKv(matcherKv, sessionExt, sessionContext.isRemote ? 'cloud' : 'local')
       : matcherKv;
 
-    // 已匹配会话目录补全上下文窗口上限（如 Opus 1M）与最近一轮上下文用量
-    if (!hasExplicitMax && sessionKv?.matched && typeof sessionKv.contextLimit === 'number' && sessionKv.contextLimit > 0) {
+    // 已匹配会话目录补全上下文窗口上限（如 Opus 1M）与最近一轮上下文用量（仅精确身份命中，严禁模糊回退串读主会话上下文）
+    const hasExactSessionMatch = Boolean(sessionKv?.matched) && sessionKv.matchMethod !== 'multi-factor-fallback';
+    if (!hasExplicitMax && hasExactSessionMatch && typeof sessionKv.contextLimit === 'number' && sessionKv.contextLimit > 0) {
       maxTokens = Math.max(1000, Math.round(sessionKv.contextLimit));
       hasExplicitMax = true;
       if (hasContextData && usedTokens > 0) usedPct = recomputeUsedPct();
     }
-    if ((!hasContextData || usedTokens <= 0) && sessionKv?.matched && typeof sessionKv.lastContextTokens === 'number' && sessionKv.lastContextTokens > 0) {
+    if ((!hasContextData || usedTokens <= 0) && hasExactSessionMatch && typeof sessionKv.lastContextTokens === 'number' && sessionKv.lastContextTokens > 0) {
       usedTokens = Math.round(sessionKv.lastContextTokens);
       usedPct = recomputeUsedPct();
       hasContextData = true;
@@ -1382,16 +1443,18 @@
       });
     }
 
-    // 同步暴露标准上下文遥测对象给上游 2D/3D 元素周期表 MOD-02 OLED 副屏读取（速率仅限本会话实测）
-    G.__agPrismTelemetry = hasContextData
-      ? {
-          enabled: Boolean(config.enabled) && Boolean(config.telemetryBar),
-          usedTokens,
-          maxTokens,
-          kvCacheRate: typeof cacheHitPct === 'number' ? cacheHitPct : undefined,
-          tps: typeof speed.tps === 'number' ? speed.tps : undefined,
-        }
-      : { enabled: false };
+    // 同步暴露标准上下文遥测对象给上游 2D/3D 元素周期表 MOD-02 OLED 副屏读取（仅主焦点窗格更新，速率仅限本会话实测）
+    if (isPrimary) {
+      G.__agPrismTelemetry = hasContextData
+        ? {
+            enabled: Boolean(config.enabled) && Boolean(config.telemetryBar),
+            usedTokens,
+            maxTokens,
+            kvCacheRate: typeof cacheHitPct === 'number' ? cacheHitPct : undefined,
+            tps: typeof speed.tps === 'number' ? speed.tps : undefined,
+          }
+        : { enabled: false };
+    }
 
     return {
       modelName,
@@ -1612,14 +1675,15 @@
     return '暂无数据';
   }
 
-  function syncModelBadgeAndTelemetryStrip(composerEl) {
+  function syncModelBadgeAndTelemetryStrip(composerEl, options = {}) {
     if (!config.enabled) {
       clearModelBadgeAndTelemetryStrip();
       closeAllTelemetryPopovers();
       return;
     }
     if (!composerEl) return;
-    const data = collectLiveTelemetry(composerEl);
+    const isPrimary = options.isPrimary ?? (composerEl === currentComposerEl);
+    const data = options.precomputedData || collectLiveTelemetry(composerEl, { isPrimary });
 
     // 当周期表关闭但仍勾选 modelBadge 时，展示基于 model-catalog.js 的静态元素方标（未知模型优雅降级仅保留品牌晶格图标）
     const needStaticBadge = Boolean(config.modelBadge) && config.periodicPickerMode === 'off' && Boolean(data.badge);
@@ -1721,7 +1785,13 @@
       const ctxBaseTitle = ctxv.title || '点击展开上下文窗口与实体试管';
       const ctxTitle = adv?.enabled && adv.pillTooltip ? `${ctxBaseTitle} ｜ ${adv.pillTooltip}` : ctxBaseTitle;
 
-      const exp = (k) => (activeTelemetryChip === k ? 'true' : 'false');
+      const activePopComposer =
+        activeTelemetryChip === 'speed' || activeTelemetryChip === 'cache'
+          ? getTeleMiniComposer()
+          : activeTelemetryChip
+          ? getVialComposer()
+          : null;
+      const exp = (k) => (activeTelemetryChip === k && composerEl === activePopComposer ? 'true' : 'false');
 
       const nextHtml =
         `<button type="button" class="op-tele-chip op-tele-quota" data-tele-chip="quota" data-pool="${escapeHtmlAttr(data.activePoolId || pool?.id || 'gemini')}" data-pool-kind="${escapeHtmlAttr(qv.kind || pool?.kind || 'window')}" data-family="${escapeHtmlAttr(qv.family || '')}" data-state="${escapeHtmlAttr(qv.state || 'ok')}" data-tone="${escapeHtmlAttr(qv.tone || 'ok')}" aria-expanded="${exp('quota')}" title="${escapeHtmlAttr(qv.title)}">${quotaHtml}</button>` +
@@ -1772,6 +1842,34 @@
     }
   }
 
+  /**
+   * 同步全部可见分屏聊天输入框的遥测条，每窗格严格独立采集并清理已隐藏窗格上的陈旧遥测条
+   */
+  function syncAllComposerTelemetryStrips(primaryLiveData = null) {
+    if (!config.enabled) {
+      clearModelBadgeAndTelemetryStrip();
+      closeAllTelemetryPopovers();
+      return;
+    }
+    const targets = visibleComposerEls.length
+      ? visibleComposerEls.filter((el) => el && el.isConnected && isElVisible(el))
+      : currentComposerEl && currentComposerEl.isConnected
+      ? [currentComposerEl]
+      : [];
+    const targetSet = new Set(targets);
+    for (const staleStrip of doc.querySelectorAll('.op-telemetry-strip')) {
+      const ownerCard = staleStrip.closest?.('.native-chat-composer-card, [data-orca-prism-composer="1"]');
+      if (!ownerCard || !targetSet.has(ownerCard)) staleStrip.remove();
+    }
+    for (const card of targets) {
+      const isPrimary = card === currentComposerEl;
+      syncModelBadgeAndTelemetryStrip(card, {
+        isPrimary,
+        precomputedData: isPrimary ? primaryLiveData : null,
+      });
+    }
+  }
+
   // --------------------------------------------------------------------------
   // 6. 实体物理液体试管 + 吞吐速率 / 缓存命中 1:1 迷你小卡（4 项按钮互斥管理）
   // --------------------------------------------------------------------------
@@ -1784,20 +1882,47 @@
   // 最近一次渲染时当前会话实际路由到的配额池（用于标签「当前会话」标记）
   let lastRoutedPoolId = '';
   let vialCurrentAnchor = null;
+  let vialComposerEl = null;
   let vialLastHeight = 0;
   let teleMiniPopoverEl = null;
   let teleMiniKind = 'speed';
   let teleMiniAnchor = null;
+  let teleMiniComposerEl = null;
   // 当前唯一激活的底栏遥测按钮：null | 'quota' | 'speed' | 'cache' | 'ctx' | 'native-ctx'
   let activeTelemetryChip = null;
 
+  function resolveComposerForAnchor(anchorEl) {
+    const card = anchorEl?.closest?.('.native-chat-composer-card, [data-orca-prism-composer="1"]');
+    return card && card.isConnected ? card : currentComposerEl;
+  }
+
+  function getVialComposer() {
+    return vialComposerEl && vialComposerEl.isConnected && isElVisible(vialComposerEl)
+      ? vialComposerEl
+      : currentComposerEl;
+  }
+
+  function getTeleMiniComposer() {
+    return teleMiniComposerEl && teleMiniComposerEl.isConnected && isElVisible(teleMiniComposerEl)
+      ? teleMiniComposerEl
+      : currentComposerEl;
+  }
+
   function syncTelemetryExpandedState() {
+    const activePopComposer =
+      activeTelemetryChip === 'speed' || activeTelemetryChip === 'cache'
+        ? getTeleMiniComposer()
+        : activeTelemetryChip
+        ? getVialComposer()
+        : null;
     for (const btn of doc.querySelectorAll('.op-tele-chip[data-tele-chip]')) {
       const kind = btn.getAttribute('data-tele-chip');
-      btn.setAttribute('aria-expanded', activeTelemetryChip === kind ? 'true' : 'false');
+      const samePane = !activePopComposer || resolveComposerForAnchor(btn) === activePopComposer;
+      btn.setAttribute('aria-expanded', activeTelemetryChip === kind && samePane ? 'true' : 'false');
     }
     for (const el of doc.querySelectorAll('[data-op-vial-bound="1"]')) {
-      el.setAttribute('aria-expanded', activeTelemetryChip === 'native-ctx' ? 'true' : 'false');
+      const samePane = !activePopComposer || resolveComposerForAnchor(el) === activePopComposer;
+      el.setAttribute('aria-expanded', activeTelemetryChip === 'native-ctx' && samePane ? 'true' : 'false');
     }
   }
 
@@ -1928,15 +2053,16 @@
       const compactBtn = ev.target?.closest?.('[data-compact-act]');
       if (compactBtn) {
         const act = compactBtn.getAttribute('data-compact-act');
+        const targetComposer = getVialComposer();
         if (act === 'fill') {
-          const outcome = fillOrCopyCompactCommand(currentComposerEl);
+          const outcome = fillOrCopyCompactCommand(targetComposer);
           showCompactFillFeedback(compactBtn, outcome.toast || '已填入 /compact');
         } else if (act === 'snooze') {
-          const live = collectLiveTelemetry(currentComposerEl);
+          const live = collectLiveTelemetry(targetComposer, { isPrimary: targetComposer === currentComposerEl });
           if (compactSnoozeStore && live.compactAdvice?.thresholds) {
             compactSnoozeStore.snooze(live.sessionKey, live.compactAdvice.usedTokens, live.compactAdvice.thresholds);
           }
-          syncModelBadgeAndTelemetryStrip(currentComposerEl);
+          syncAllComposerTelemetryStrips();
           renderVialPopoverData();
         }
       }
@@ -1978,7 +2104,8 @@
         maxTokens: 512_000,
         streaming: false,
         getState: () => {
-          const d = collectLiveTelemetry(currentComposerEl);
+          const targetComposer = getVialComposer();
+          const d = collectLiveTelemetry(targetComposer, { isPrimary: targetComposer === currentComposerEl });
           return {
             isDark: effectiveSurface.dark,
             lightPreset: effectiveSurface.lightPreset,
@@ -2396,7 +2523,8 @@
     if (destroyed) return;
     const pop = ensureVialPopover();
     if (!pop) return;
-    const d = collectLiveTelemetry(currentComposerEl);
+    const targetComposer = getVialComposer();
+    const d = collectLiveTelemetry(targetComposer, { isPrimary: targetComposer === currentComposerEl });
     const pools = telemetryPayload.pools || {};
     const routedPoolId = pools[d.activePoolId] ? d.activePoolId : '';
     lastRoutedPoolId = routedPoolId;
@@ -2683,7 +2811,7 @@
     }
 
     if (pop.getAttribute('data-open') === '1') {
-      const liveAnchor = resolveLiveAnchor(vialCurrentAnchor, activeTelemetryChip);
+      const liveAnchor = resolveLiveAnchor(vialCurrentAnchor, activeTelemetryChip, targetComposer);
       const h = pop.offsetHeight || 0;
       if (liveAnchor && (liveAnchor !== vialCurrentAnchor || h !== vialLastHeight)) {
         vialCurrentAnchor = liveAnchor;
@@ -2740,7 +2868,8 @@
     if (destroyed) return;
     const pop = ensureTeleMiniPopover();
     if (!pop) return;
-    const d = collectLiveTelemetry(currentComposerEl);
+    const targetComposer = getTeleMiniComposer();
+    const d = collectLiveTelemetry(targetComposer, { isPrimary: targetComposer === currentComposerEl });
     pop.setAttribute('data-kind', teleMiniKind);
     const titleEl = pop.querySelector('[data-m="title"]');
     const rowsEl = pop.querySelector('[data-m="rows"]');
@@ -2821,7 +2950,7 @@
       layoutChanged = true;
     }
     if (pop.getAttribute('data-open') === '1') {
-      const liveAnchor = resolveLiveAnchor(teleMiniAnchor, teleMiniKind);
+      const liveAnchor = resolveLiveAnchor(teleMiniAnchor, teleMiniKind, targetComposer);
       if (liveAnchor && (layoutChanged || liveAnchor !== teleMiniAnchor)) {
         teleMiniAnchor = liveAnchor;
         positionTeleMiniPopover(pop, teleMiniAnchor);
@@ -2830,13 +2959,19 @@
   }
 
   /**
-   * 底栏按 data-html 整段重绘后旧按钮节点会脱离文档，定位前按胶囊类型重新解析活体锚点，杜绝浮层跳到左上角
+   * 底栏按 data-html 整段重绘后旧按钮节点会脱离文档，定位前按窗格与胶囊类型重新解析活体锚点，杜绝浮层跳窗或跳到左上角
    */
-  function resolveLiveAnchor(anchorEl, chipKind) {
+  function resolveLiveAnchor(anchorEl, chipKind, scopeComposer = null) {
     if (anchorEl && anchorEl.isConnected) return anchorEl;
     const kind = chipKind === 'native-ctx' ? '' : chipKind;
-    const fresh = kind ? doc.querySelector(`.op-telemetry-strip .op-tele-chip[data-tele-chip="${kind}"]`) : null;
-    return fresh || (chipKind === 'native-ctx' ? doc.querySelector('[data-op-vial-bound="1"]') : null) || anchorEl;
+    const scope = scopeComposer && scopeComposer.isConnected ? scopeComposer : doc;
+    const fresh = kind ? scope.querySelector(`.op-telemetry-strip .op-tele-chip[data-tele-chip="${kind}"]`) : null;
+    return (
+      fresh ||
+      (chipKind === 'native-ctx' ? scope.querySelector('[data-op-vial-bound="1"]') : null) ||
+      (scope !== doc && kind ? doc.querySelector(`.op-telemetry-strip .op-tele-chip[data-tele-chip="${kind}"]`) : null) ||
+      anchorEl
+    );
   }
 
   function positionTeleMiniPopover(pop, anchorEl) {
@@ -2862,6 +2997,7 @@
       teleMiniPopoverEl.setAttribute('data-open', '0');
     }
     teleMiniAnchor = null;
+    teleMiniComposerEl = null;
     if (activeTelemetryChip === 'speed' || activeTelemetryChip === 'cache') {
       activeTelemetryChip = null;
     }
@@ -2877,10 +3013,16 @@
     teleMiniKind = kind === 'cache' ? 'cache' : 'speed';
     const pop = ensureTeleMiniPopover();
     if (!pop) return;
-    teleMiniAnchor = anchorEl || doc.querySelector(`.op-tele-chip[data-tele-chip="${teleMiniKind}"]`) || ctrlFabEl;
+    teleMiniComposerEl = resolveComposerForAnchor(anchorEl);
+    teleMiniAnchor =
+      anchorEl ||
+      teleMiniComposerEl?.querySelector?.(`.op-tele-chip[data-tele-chip="${teleMiniKind}"]`) ||
+      doc.querySelector(`.op-tele-chip[data-tele-chip="${teleMiniKind}"]`) ||
+      ctrlFabEl;
     activeTelemetryChip = teleMiniKind;
     if (teleMiniKind === 'cache' && typeof G.__orcaPrismSyncCloudSessions === 'function') {
-      const liveNow = collectLiveTelemetry(currentComposerEl);
+      const targetComposer = getTeleMiniComposer();
+      const liveNow = collectLiveTelemetry(targetComposer, { isPrimary: targetComposer === currentComposerEl });
       const now = Date.now();
       const cloudAgeMs = now - (Number(telemetryPayload.sessionCatalog?.cloudUpdatedAt) || 0);
       if (liveNow.sessionContext?.isRemote && cloudAgeMs > 15_000 && now - lastCloudSyncRequestAt > 15_000) {
@@ -2925,7 +3067,14 @@
     vialUserPinnedTab = false;
     const pop = ensureVialPopover();
     if (!pop) return;
-    vialCurrentAnchor = anchorEl || doc.querySelector(`.op-tele-chip[data-tele-chip="${chipKind}"]`) || doc.querySelector('.op-ctx-trigger') || doc.getElementById('orca-prism-ctrl-fab');
+    vialComposerEl = resolveComposerForAnchor(anchorEl);
+    vialCurrentAnchor =
+      anchorEl ||
+      vialComposerEl?.querySelector?.(`.op-tele-chip[data-tele-chip="${chipKind}"]`) ||
+      vialComposerEl?.querySelector?.('.op-ctx-trigger') ||
+      doc.querySelector(`.op-tele-chip[data-tele-chip="${chipKind}"]`) ||
+      doc.querySelector('.op-ctx-trigger') ||
+      doc.getElementById('orca-prism-ctrl-fab');
     activeTelemetryChip = chipKind;
     renderVialPopoverData();
     pop.setAttribute('data-open', '1');
@@ -2955,6 +3104,7 @@
     if (vialPopoverEl) {
       vialPopoverEl.setAttribute('data-open', '0');
     }
+    vialComposerEl = null;
     vialUserPinnedTab = false;
     if (vialRaf) {
       cancelAnimationFrame(vialRaf);
@@ -2995,7 +3145,9 @@
     }
     for (const stale of doc.querySelectorAll('#' + VIAL_POPOVER_ID + ', #' + TELE_MINI_POPOVER_ID)) stale.remove();
     vialCurrentAnchor = null;
+    vialComposerEl = null;
     teleMiniAnchor = null;
+    teleMiniComposerEl = null;
     for (const el of doc.querySelectorAll('[data-op-vial-bound]')) {
       el.removeAttribute('data-op-vial-bound');
       el.removeAttribute('aria-expanded');
@@ -3004,7 +3156,14 @@
 
   function toggleTelemetryChip(kind, anchorBtn) {
     if (destroyed || !config.enabled) return;
-    if (activeTelemetryChip === kind) {
+    const targetComposer = resolveComposerForAnchor(anchorBtn);
+    const activePopComposer =
+      activeTelemetryChip === 'speed' || activeTelemetryChip === 'cache'
+        ? getTeleMiniComposer()
+        : activeTelemetryChip
+        ? getVialComposer()
+        : null;
+    if (activeTelemetryChip === kind && targetComposer === activePopComposer) {
       closeAllTelemetryPopovers();
       return;
     }
@@ -3015,7 +3174,10 @@
     if (kind === 'quota' || kind === 'ctx') {
       const wasVialOpen = vialPopoverEl?.getAttribute('data-open') === '1';
       if (wasVialOpen) {
-        // 已打开主弹窗时，在 ① 配额 与 ④ 上下文环之间切换仅转移高亮与锚点对齐
+        // 已打开主弹窗时，在 ① 配额 与 ④ 上下文环或不同分屏之间切换时同步刷新目标窗格与锚点
+        const switchedPane = targetComposer !== vialComposerEl;
+        if (switchedPane) vialUserPinnedTab = false;
+        vialComposerEl = targetComposer;
         vialCurrentAnchor = anchorBtn || vialCurrentAnchor;
         activeTelemetryChip = kind;
         renderVialPopoverData();
@@ -3053,7 +3215,8 @@
     const onToggle = (ev) => {
       if (destroyed || !config.enabled) return;
       ev.stopPropagation();
-      if (activeTelemetryChip === 'native-ctx') closeAllTelemetryPopovers();
+      const targetComposer = resolveComposerForAnchor(el);
+      if (activeTelemetryChip === 'native-ctx' && targetComposer === getVialComposer()) closeAllTelemetryPopovers();
       else openVialPopover(el, 'native-ctx');
     };
     el.addEventListener('click', onToggle);
@@ -3294,7 +3457,7 @@
     protocolUiTimer = setTimeout(() => {
       protocolUiTimer = 0;
       if (destroyed || !config.enabled) return;
-      syncModelBadgeAndTelemetryStrip(currentComposerEl);
+      syncAllComposerTelemetryStrips();
       if (vialPopoverEl?.getAttribute('data-open') === '1') renderVialPopoverData();
       if (teleMiniPopoverEl?.getAttribute('data-open') === '1') renderTeleMiniPopoverData();
     }, 120);
@@ -3902,8 +4065,9 @@
       } else {
         disposeSmoothCaretController();
       }
-      syncModelBadgeAndTelemetryStrip(currentComposerEl);
-      updateAgentRunningAndTps(collectLiveTelemetry(currentComposerEl));
+      const primaryLive = collectLiveTelemetry(currentComposerEl, { isPrimary: true });
+      syncAllComposerTelemetryStrips(primaryLive);
+      updateAgentRunningAndTps(primaryLive);
       effortBridge?.sync?.(currentComposerEl);
       opticsBridge?.refresh?.();
       opticsBridge?.sync?.(currentComposerEl);
@@ -4462,14 +4626,35 @@
     });
   }
 
-  syncModelBadgeAndTelemetryStrip(currentComposerEl);
-  if (config.enabled) updateAgentRunningAndTps(collectLiveTelemetry(currentComposerEl));
+  const initialLive = collectLiveTelemetry(currentComposerEl, { isPrimary: true });
+  syncAllComposerTelemetryStrips(initialLive);
+  if (config.enabled) updateAgentRunningAndTps(initialLive);
   effortBridge?.sync?.(currentComposerEl);
   opticsBridge?.sync?.(currentComposerEl);
   liquidGlassController?.apply?.(currentComposerEl, config);
   rebuildMascotStage();
   mountControlPill();
   syncPopupAvoidance();
+
+  const onPaneFocusTrack = (ev) => {
+    if (destroyed || !config.enabled) return;
+    const t = ev.target;
+    const el = t && t.nodeType === 1 ? t : t?.parentElement;
+    if (!el || isInsideExcludedZone(el)) return;
+    const card =
+      el.closest?.('.native-chat-composer-card') ||
+      el.closest?.('[data-pane-card]')?.querySelector?.('.native-chat-composer-card') ||
+      null;
+    if (card && card.isConnected && isElVisible(card)) {
+      lastFocusedComposerEl = card;
+    }
+  };
+  doc.addEventListener('pointerdown', onPaneFocusTrack, { passive: true, capture: true });
+  doc.addEventListener('focusin', onPaneFocusTrack, { passive: true, capture: true });
+  cleanups.push(() => {
+    doc.removeEventListener('pointerdown', onPaneFocusTrack, { capture: true });
+    doc.removeEventListener('focusin', onPaneFocusTrack, { capture: true });
+  });
 
   if (rimController) {
     rimController.mountNewBoxes?.();
@@ -4509,13 +4694,14 @@
       positionControlPill();
       scheduleNativeTitleBarOverlaySync();
       if (config.enabled) {
+        const prevVisibleCount = visibleComposerEls.length;
         const nextComposer = scanOrcaComposerBoxes();
-        if (nextComposer !== currentComposerEl || identityHint) {
-          if (nextComposer !== currentComposerEl) {
+        if (nextComposer !== currentComposerEl || visibleComposerEls.length !== prevVisibleCount || identityHint) {
+          if (nextComposer !== currentComposerEl || visibleComposerEls.length !== prevVisibleCount) {
             currentComposerEl = nextComposer;
             rimController?.mountNewBoxes?.();
           }
-          syncModelBadgeAndTelemetryStrip(currentComposerEl);
+          syncAllComposerTelemetryStrips();
           if (vialPopoverEl?.getAttribute('data-open') === '1') renderVialPopoverData();
           if (teleMiniPopoverEl?.getAttribute('data-open') === '1') renderTeleMiniPopoverData();
         }
@@ -4554,8 +4740,8 @@
       rimController?.mountNewBoxes?.();
     }
 
-    const liveData = collectLiveTelemetry(currentComposerEl);
-    syncModelBadgeAndTelemetryStrip(currentComposerEl);
+    const liveData = collectLiveTelemetry(currentComposerEl, { isPrimary: true });
+    syncAllComposerTelemetryStrips(liveData);
     periodicBridge?.sync?.();
     effortBridge?.sync?.(currentComposerEl);
     opticsBridge?.sync?.(currentComposerEl);
@@ -4903,20 +5089,20 @@
     probeRipplePixels: () => opticsBridge?.probeMatrixRipplePixels?.() || null,
     setCompactTestOverride: (next) => {
       compactTestOverride = next && typeof next === 'object' ? { ...next } : null;
-      syncModelBadgeAndTelemetryStrip(currentComposerEl);
+      syncAllComposerTelemetryStrips();
       if (vialPopoverEl?.getAttribute('data-open') === '1') renderVialPopoverData();
       return Boolean(compactTestOverride);
     },
     snoozeCompact: () => {
       const live = collectLiveTelemetry(currentComposerEl);
       const res = compactSnoozeStore?.snooze?.(live.sessionKey, live.compactAdvice?.usedTokens || 0, live.compactAdvice?.thresholds) || null;
-      syncModelBadgeAndTelemetryStrip(currentComposerEl);
+      syncAllComposerTelemetryStrips();
       if (vialPopoverEl?.getAttribute('data-open') === '1') renderVialPopoverData();
       return res;
     },
     resetCompactSnooze: () => {
       compactSnoozeStore?.clearAll?.();
-      syncModelBadgeAndTelemetryStrip(currentComposerEl);
+      syncAllComposerTelemetryStrips();
       if (vialPopoverEl?.getAttribute('data-open') === '1') renderVialPopoverData();
     },
     triggerCompactFill: () => fillOrCopyCompactCommand(currentComposerEl),
@@ -4928,7 +5114,7 @@
     ingestTestProtocolEvent: (sessionId, event, nowMs) => {
       const targetId = sessionId || collectLiveTelemetry(currentComposerEl).sessionKey;
       const res = streamTracker?.ingestProtocolEvent?.(targetId, event, nowMs ?? Date.now()) || null;
-      syncModelBadgeAndTelemetryStrip(currentComposerEl);
+      syncAllComposerTelemetryStrips();
       if (vialPopoverEl?.getAttribute('data-open') === '1') renderVialPopoverData();
       if (teleMiniPopoverEl?.getAttribute('data-open') === '1') renderTeleMiniPopoverData();
       return res;
@@ -4937,7 +5123,7 @@
       const targetId = sessionId || collectLiveTelemetry(currentComposerEl).sessionKey;
       if (typeof streamTracker?.resetMetrics === 'function') streamTracker.resetMetrics(targetId);
       else streamTracker?.resetSession?.(targetId);
-      syncModelBadgeAndTelemetryStrip(currentComposerEl);
+      syncAllComposerTelemetryStrips();
       if (vialPopoverEl?.getAttribute('data-open') === '1') renderVialPopoverData();
       if (teleMiniPopoverEl?.getAttribute('data-open') === '1') renderTeleMiniPopoverData();
     },

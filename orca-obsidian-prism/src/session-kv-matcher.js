@@ -540,6 +540,12 @@
       const candRawId = getCandidateNormalizedId(cand);
       if (providerId && candRawId && candRawId !== providerId) continue;
 
+      // 若候选日志已明确关联到其他 Orca sessionId，严禁被当前不同 sessionId 的分屏/子对话模糊命中
+      if (strongSessId) {
+        const candOrcaIds = getCandidateOrcaIds(cand).filter(isStrongSessionId);
+        if (candOrcaIds.length > 0 && !candOrcaIds.includes(strongSessId)) continue;
+      }
+
       // 远端明确携带 host 时严格执行租户/主机隔离，禁止跨 host 回退命中
       const candHost = normalizeTextForMatch(cand.host || '');
       if (isRemote && ctxHost && candHost && !isHostMatched(ctxHost, candHost)) continue;
@@ -565,7 +571,8 @@
         if (ctxInfo && ctxInfo.ratio > 0.18 && ctxInfo.diff > 20000) continue;
         score += scoreContextProximity(usedTokens, Number(cand.lastContextTokens) || 0);
       } else {
-        // 本机非 ID 回退必须命中工作区路径 + 紧密上下文接近（严禁跨项目或同目录多会话盲猜撞车）
+        // 本机非 ID 回退必须同时具备有效上下文用量 + 命中工作区路径 + 紧密上下文接近（严禁同目录新建子对话盲猜撞车主会话）
+        if (usedTokens <= 0) continue;
         const pathHit = isPathMatched(context.worktreePath, cand.worktreePaths || (cand.cwd ? [cand.cwd] : []));
         if (!pathHit) continue;
         score += 200;

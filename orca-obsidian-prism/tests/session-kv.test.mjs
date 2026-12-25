@@ -780,3 +780,77 @@ test('托管 claude-profiles 多账号扫描、真实 Orca Claude JSONL 解析�
   assert.equal(bareCloud[0].cacheReadTokens, undefined);
   assert.equal(bareCloud[0].cacheCreationTokens, undefined);
 });
+
+test('分屏子对话防串台：同工作区无上下文统计的生成中子对话绝不模糊命中主会话日志', () => {
+  const mainOrcaId = '66dc929a-e851-46a3-8ca3-3618df65b0eb';
+  const subOrcaId = '97e5e359-8ae9-410d-a029-1390f33b2ef4';
+  const localRecords = [
+    {
+      id: 'codex:01999999-aaaa-4bbb-8ccc-111111111111',
+      rawId: '01999999-aaaa-4bbb-8ccc-111111111111',
+      source: 'codex',
+      scope: 'local',
+      model: 'gpt-6.3-astra',
+      turns: 120,
+      cumHitPct: 98.4,
+      lastHitPct: 99.2,
+      lastContextTokens: 485000,
+      contextLimit: 828400,
+      lastActiveMs: Date.now(),
+      orcaSessionIds: [mainOrcaId],
+      worktreePaths: ['d:/work/shared-repo'],
+    },
+  ];
+
+  // 子对话仍在首轮生成中（usedTokens=0），即使同工作区同模型也不得模糊回退命中主对话
+  const subHit = resolveSessionKv(
+    {
+      sessionId: subOrcaId,
+      agent: 'codex',
+      modelRaw: 'GPT-6.3-Astra',
+      worktreePath: 'D:\\work\\shared-repo',
+      isRemote: false,
+      usedTokens: 0,
+      hasContextData: false,
+      isWorking: true,
+      hasMessages: true,
+    },
+    { local: localRecords, cloud: [] }
+  );
+  assert.equal(subHit.matched, false);
+
+  // 即使候选日志无 orcaSessionIds，本机无上下文用量（usedTokens=0）也绝不走 multi-factor-fallback 盲猜
+  const noIdLocal = [{ ...localRecords[0], orcaSessionIds: [] }];
+  const subNoIdHit = resolveSessionKv(
+    {
+      sessionId: subOrcaId,
+      agent: 'codex',
+      modelRaw: 'GPT-6.3-Astra',
+      worktreePath: 'D:\\work\\shared-repo',
+      isRemote: false,
+      usedTokens: 0,
+      hasContextData: false,
+      isWorking: true,
+      hasMessages: true,
+    },
+    { local: noIdLocal, cloud: [] }
+  );
+  assert.equal(subNoIdHit.matched, false);
+
+  // 即使子对话已有相近上下文用量，候选日志已明确绑定其他 Orca sessionId 时也不得被模糊命中
+  const crossOrcaHit = resolveSessionKv(
+    {
+      sessionId: subOrcaId,
+      agent: 'codex',
+      modelRaw: 'GPT-6.3-Astra',
+      worktreePath: 'D:\\work\\shared-repo',
+      isRemote: false,
+      usedTokens: 480000,
+      hasContextData: true,
+      isWorking: false,
+      hasMessages: true,
+    },
+    { local: localRecords, cloud: [] }
+  );
+  assert.equal(crossOrcaHit.matched, false);
+});

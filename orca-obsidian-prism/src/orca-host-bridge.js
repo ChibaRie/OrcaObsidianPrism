@@ -270,14 +270,16 @@
       if (typeof p.isWorking === 'boolean' && p.isWorking) {
         isWorking = true;
       }
+      if ('data-pane-card' in p) break;
       if (surface && bsProps && agent && contextUsage) break;
     }
 
-    // 从可见对话面板向上做轻量遍历，提取 sessionId / providerSessionId / conversationName / worktreePath / 远端宿主标识
-    const paneEl = btn.closest?.('.native-chat-appearance') || findVisibleChatPane(document);
+    // 从当前按钮所属对话面板向上做轻量遍历（严格不跨出本 pane card，防止分屏场景串读主对话上下文/会话身份）
+    const paneEl = btn.closest?.('.native-chat-appearance') || (!anchorBtn ? findVisibleChatPane(document) : null);
     let paneFiber = paneEl ? getReactFiber(paneEl) : null;
     for (let step = 0; paneFiber && step < 42; step += 1, paneFiber = paneFiber.return) {
       const p = paneFiber.memoizedProps;
+      const reachedPaneBoundary = Boolean(p && typeof p === 'object' && 'data-pane-card' in p);
       if (p && typeof p === 'object') {
         if (!sessionId && typeof p.sessionId === 'string' && p.sessionId) sessionId = p.sessionId;
         if (!agent && typeof p.agent === 'string' && p.agent) agent = p.agent;
@@ -352,6 +354,7 @@
           }
         }
       }
+      if (reachedPaneBoundary) break;
       if (sessionId && worktreePath && tabId && providerSessionId && conversationName) break;
     }
 

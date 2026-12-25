@@ -629,7 +629,7 @@ test('运行时契约：视图模型先于运行时注入，速率不再回退�
   const src = fs.readFileSync(new URL('../src/orca-runtime.js', import.meta.url), 'utf8');
   assert.ok(!/liveTps\s*\?\?\s*cloudAvgTps/.test(src), '严禁以全局云端均值回退本会话速率');
   assert.match(src, /tps:\s*speed\.tps,/);
-  assert.match(src, /conversationScope\.observe\(/);
+  assert.match(src, /scopeState\.scope\.observe\(/);
   assert.match(src, /pickSessionExtension\(telemetryPayload/);
   assert.ok(!/mergedPools\['cc-pro'\]\s*=/.test(src), 'mergeTelemetryPayload 不得在声明 mergedPools 前引用它');
   assert.match(src, /basePools\['cc-pro'\]\s*=/);
@@ -687,4 +687,32 @@ test('运行时契约：视图模型先于运行时注入，速率不再回退�
   ]) {
     assert.ok(legacyKey in runtimeDefaults, '遗失既有默认配置字段: ' + legacyKey);
   }
+});
+
+test('多窗格/分屏上下文隔离契约：子对话严禁回退全文档 ctxBtn/modelBtn，且各分屏独立同步与绑定弹窗', () => {
+  const runtimeSrc = fs.readFileSync(new URL('../src/orca-runtime.js', import.meta.url), 'utf8');
+  const bridgeSrc = fs.readFileSync(new URL('../src/orca-host-bridge.js', import.meta.url), 'utf8');
+
+  // 1. 传入 composerEl 时，modelBtn 与 ctxBtn 绝不得无条件回退到 doc.querySelectorAll（防止子对话借用主对话上下文%）
+  assert.match(runtimeSrc, /const isScoped = Boolean\(composerEl\);/);
+  assert.match(runtimeSrc, /const modelBtn = isScoped\s*\?\s*br\?\.findVisibleModelButton\?\.\(scope\)/);
+  assert.match(runtimeSrc, /const ctxBtn = isScoped\s*\?\s*\[\.\.\.\(composerEl\.querySelectorAll/);
+  assert.ok(
+    !/scope\.querySelectorAll\?\.\('button\[aria-label\^="上下文 "\][\s\S]{0,120}\|\|\s*\[\.\.\.doc\.querySelectorAll\('button\[aria-label\^="上下文 "/.test(runtimeSrc),
+    '传入 composerEl 时禁止直接回退到 doc 级上下文按钮查询'
+  );
+
+  // 2. 非精确匹配（multi-factor-fallback）禁止回填 lastContextTokens 到上下文环
+  assert.match(runtimeSrc, /const hasExactSessionMatch = Boolean\(sessionKv\?\.matched\) && sessionKv\.matchMethod !== 'multi-factor-fallback';/);
+
+  // 3. 每个分屏输入卡片各自维护独立 conversationScope，且同步全部可见分屏遥测条与窗格级浮层绑定
+  assert.match(runtimeSrc, /const composerScopeMap = new WeakMap\(\);/);
+  assert.match(runtimeSrc, /function syncAllComposerTelemetryStrips\(/);
+  assert.match(runtimeSrc, /let vialComposerEl = null;/);
+  assert.match(runtimeSrc, /let teleMiniComposerEl = null;/);
+
+  // 4. React Fiber 向上遍历不得跨出 [data-pane-card] 边界，也不得在传入 anchorBtn 时回退到全局首个对话面板
+  assert.match(bridgeSrc, /if \('data-pane-card' in p\) break;/);
+  assert.match(bridgeSrc, /const paneEl = btn\.closest\?\.\('\.native-chat-appearance'\) \|\| \(!anchorBtn \? findVisibleChatPane\(document\) : null\);/);
+  assert.match(bridgeSrc, /const reachedPaneBoundary = Boolean\(p && typeof p === 'object' && 'data-pane-card' in p\);/);
 });
