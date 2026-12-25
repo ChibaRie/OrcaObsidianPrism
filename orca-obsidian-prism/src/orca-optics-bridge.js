@@ -106,18 +106,29 @@
 
     function layoutAuraLayer() {
       if (!auraLayer) return;
-      const pane = G.__orcaPrismHostBridge?.findVisibleChatPane?.(doc);
-      if (pane) {
-        const r = pane.getBoundingClientRect();
-        if (r.width >= 320 && r.height >= 240) {
-          auraLayer.style.left = `${Math.round(r.left)}px`;
-          auraLayer.style.width = `${Math.round(r.width)}px`;
-          auraLayer.style.right = 'auto';
-        } else {
-          auraLayer.style.left = '0';
-          auraLayer.style.right = '0';
-          auraLayer.style.width = 'auto';
+      let minLeft = Infinity;
+      let maxRight = -Infinity;
+      for (const p of doc.querySelectorAll('.native-chat-appearance')) {
+        if (!p.isConnected) continue;
+        const r = p.getBoundingClientRect();
+        if (r.width < 180 || r.height < 160) continue;
+        if (r.left < minLeft) minLeft = r.left;
+        if (r.right > maxRight) maxRight = r.right;
+      }
+      if (!Number.isFinite(minLeft) || maxRight - minLeft < 240) {
+        const pane = G.__orcaPrismHostBridge?.findVisibleChatPane?.(doc);
+        if (pane) {
+          const r = pane.getBoundingClientRect();
+          if (r.width >= 240 && r.height >= 200) {
+            minLeft = r.left;
+            maxRight = r.right;
+          }
         }
+      }
+      if (Number.isFinite(minLeft) && maxRight - minLeft >= 240) {
+        auraLayer.style.left = `${Math.max(0, Math.round(minLeft))}px`;
+        auraLayer.style.width = `${Math.round(maxRight - Math.max(0, minLeft))}px`;
+        auraLayer.style.right = 'auto';
       } else {
         auraLayer.style.left = '0';
         auraLayer.style.right = '0';
@@ -263,47 +274,9 @@
       );
     }
 
-    function findRippleHostPane(composerEl) {
-      const isVis = (el) => {
-        if (!el || !el.isConnected) return false;
-        const r = el.getBoundingClientRect?.();
-        if (!r || r.width < 200 || r.height < 160) return false;
-        const cs = getComputedStyle(el);
-        return cs.display !== 'none' && cs.visibility !== 'hidden' && Number(cs.opacity) > 0.05;
-      };
-      if (composerEl?.isConnected) {
-        const ownPane = composerEl.closest?.('.native-chat-appearance');
-        if (isVis(ownPane)) return { host: ownPane, inPane: true };
-      }
-      let bestPane = null;
-      let bestArea = 0;
-      for (const p of doc.querySelectorAll('.native-chat-appearance')) {
-        if (!isVis(p)) continue;
-        const r = p.getBoundingClientRect();
-        const area = r.width * r.height;
-        if (area > bestArea) {
-          bestArea = area;
-          bestPane = p;
-        }
-      }
-      if (bestPane) return { host: bestPane, inPane: true };
-
-      // 兼容空会话页或其它未挂载 .native-chat-appearance 的主工作区容器
-      let bestIso = null;
-      let bestIsoArea = 0;
-      for (const el of doc.querySelectorAll('.isolate')) {
-        if (!isVis(el)) continue;
-        if (el.closest('aside, nav, [data-worktree-sidebar], .worktree-sidebar-scrollbar')) continue;
-        const r = el.getBoundingClientRect();
-        if (r.width < 300 || r.height < 220) continue;
-        const area = r.width * r.height;
-        if (area > bestIsoArea) {
-          bestIsoArea = area;
-          bestIso = el;
-        }
-      }
-      if (bestIso) return { host: bestIso, inPane: true };
-      return { host: doc.body, inPane: false };
+    function findRippleHostPane() {
+      // 挂载至全窗口固定画布（位于壁纸 z-index:-2 之上、#root 之下），单 WebGL2/2D 上下文无缝覆盖所有分屏与新开窗格
+      return { host: doc.body, inPane: false, fullViewport: true };
     }
 
     function parseRenderedBgRgb(colorStr) {
@@ -539,6 +512,9 @@
         } catch {}
         rippleResizeObs = null;
       }
+      window.removeEventListener('pointermove', onRipplePointerMove);
+      doc.removeEventListener('pointerleave', onRipplePointerLeave);
+      window.removeEventListener('pointerdown', onRippleHostPointerDown);
       if (rippleHostEl) {
         rippleHostEl.removeEventListener('pointermove', onRipplePointerMove);
         rippleHostEl.removeEventListener('pointerleave', onRipplePointerLeave);
@@ -671,26 +647,48 @@
         }
         rippleHostEl = targetHost;
         rippleHostInPane = resolved.inPane;
-        if (resolved.inPane) {
-          rippleHostEl.setAttribute(RIPPLE_HOST_ATTR, '1');
+        rippleHostEl.setAttribute(RIPPLE_HOST_ATTR, '1');
+        if (resolved.fullViewport) {
           rippleLayer.removeAttribute('data-fallback-fixed');
+          rippleLayer.setAttribute('data-full-viewport', '1');
+          rippleLayer.style.left = '';
+          rippleLayer.style.top = '';
+          rippleLayer.style.width = '';
+          rippleLayer.style.height = '';
+          doc.body.appendChild(rippleLayer);
+          window.addEventListener('pointermove', onRipplePointerMove, { passive: true });
+          doc.addEventListener('pointerleave', onRipplePointerLeave, { passive: true });
+          window.addEventListener('pointerdown', onRippleHostPointerDown, { passive: true });
+          if (typeof ResizeObserver === 'function') {
+            rippleResizeObs = new ResizeObserver(() => {
+              if (!destroyed && rippleLayer?.isConnected) syncMatrixRipple();
+            });
+            rippleResizeObs.observe(doc.documentElement);
+          }
+        } else if (resolved.inPane) {
+          rippleLayer.removeAttribute('data-fallback-fixed');
+          rippleLayer.removeAttribute('data-full-viewport');
           rippleLayer.style.left = '';
           rippleLayer.style.top = '';
           rippleLayer.style.width = '';
           rippleLayer.style.height = '';
           rippleHostEl.appendChild(rippleLayer);
+          rippleHostEl.addEventListener('pointermove', onRipplePointerMove, { passive: true });
+          rippleHostEl.addEventListener('pointerleave', onRipplePointerLeave, { passive: true });
+          rippleHostEl.addEventListener('pointerdown', onRippleHostPointerDown, { passive: true });
+          if (typeof ResizeObserver === 'function') {
+            rippleResizeObs = new ResizeObserver(() => {
+              if (!destroyed && rippleLayer?.isConnected) syncMatrixRipple();
+            });
+            rippleResizeObs.observe(rippleHostEl);
+          }
         } else {
+          rippleLayer.removeAttribute('data-full-viewport');
           rippleLayer.setAttribute('data-fallback-fixed', '1');
           doc.body.appendChild(rippleLayer);
-        }
-        rippleHostEl.addEventListener('pointermove', onRipplePointerMove, { passive: true });
-        rippleHostEl.addEventListener('pointerleave', onRipplePointerLeave, { passive: true });
-        rippleHostEl.addEventListener('pointerdown', onRippleHostPointerDown, { passive: true });
-        if (typeof ResizeObserver === 'function' && resolved.inPane) {
-          rippleResizeObs = new ResizeObserver(() => {
-            if (!destroyed && rippleLayer?.isConnected) syncMatrixRipple();
-          });
-          rippleResizeObs.observe(rippleHostEl);
+          rippleHostEl.addEventListener('pointermove', onRipplePointerMove, { passive: true });
+          rippleHostEl.addEventListener('pointerleave', onRipplePointerLeave, { passive: true });
+          rippleHostEl.addEventListener('pointerdown', onRippleHostPointerDown, { passive: true });
         }
       }
 
@@ -700,7 +698,10 @@
 
       let w = 0;
       let h = 0;
-      if (rippleHostInPane && rippleHostEl) {
+      if (resolved.fullViewport) {
+        w = Math.max(0, Math.round(window.innerWidth || doc.documentElement.clientWidth || 0));
+        h = Math.max(0, Math.round(window.innerHeight || doc.documentElement.clientHeight || 0));
+      } else if (rippleHostInPane && rippleHostEl) {
         const r = rippleHostEl.getBoundingClientRect();
         w = Math.max(0, Math.round(rippleHostEl.clientWidth || r.width));
         h = Math.max(0, Math.round(rippleHostEl.clientHeight || r.height));

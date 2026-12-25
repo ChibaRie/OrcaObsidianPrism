@@ -159,6 +159,8 @@ test('对话画布壁纸穿透与矩阵字符波纹叠加契约（CSS 与光学�
   assert.match(css, /\[data-orca-prism-wallpaper="1"\][\s\S]*\.to-worktree-sidebar/);
 
   // 壁纸与矩阵字符波纹同时开启时，必须提供透明叠加层与明暗双主题对比度光晕
+  assert.match(css, /#orca-prism-matrix-ripple-layer\[data-full-viewport="1"\]\s*\{[\s\S]*position:\s*fixed[\s\S]*z-index:\s*-1/);
+  assert.match(optics, /data-full-viewport/);
   assert.match(css, /html\[data-orca-prism="1"\]\[data-orca-prism-wallpaper="1"\]\[data-ag-cs-conv-ripple="1"\] #orca-prism-matrix-ripple-layer\s*\{[\s\S]*background:\s*transparent\s*!important/);
   assert.match(css, /html\[data-orca-prism="1"\]\[data-orca-prism-wallpaper="1"\]\[data-ag-cs-conv-ripple="1"\]\[data-ag-cs-theme="dark"\] #orca-prism-matrix-ripple-layer \.op-matrix-ripple-canvas/);
   assert.match(css, /html\[data-orca-prism="1"\]\[data-orca-prism-wallpaper="1"\]\[data-ag-cs-conv-ripple="1"\]\[data-ag-cs-theme="light"\] #orca-prism-matrix-ripple-layer \.op-matrix-ripple-canvas/);

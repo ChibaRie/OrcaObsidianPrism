@@ -316,10 +316,24 @@ html[data-ag-cs-theme="light"] #orca-prism-aura-layer {
   transition: opacity 300ms ease;
 }
 
-/* 对话矩阵字符波纹宿主隔离层：波纹位于聊天画布背景之上、全部正文/气泡/输入卡之下（1:1 对齐上游 style.css） */
+/* 对话矩阵字符波纹宿主隔离层：全窗口单画布位于壁纸(-2)之上、#root 之下，无缝覆盖所有分屏与新开窗格 */
 html[data-orca-prism="1"][data-ag-cs-conv-ripple="1"] [data-orca-prism-ripple-host="1"] {
   position: relative !important;
   isolation: isolate !important;
+}
+html[data-orca-prism="1"][data-ag-cs-conv-ripple="1"] #root,
+html[data-orca-prism="1"][data-ag-cs-conv-ripple="1"] #root .app-layout,
+html[data-orca-prism="1"][data-ag-cs-conv-ripple="1"] #root .app-shell-frame,
+html[data-orca-prism="1"][data-ag-cs-conv-ripple="1"] #root .tab-group-canvas,
+html[data-orca-prism="1"][data-ag-cs-conv-ripple="1"] #root [data-workspace-shell-content]:not([data-shell-card-page]),
+html[data-orca-prism="1"][data-ag-cs-conv-ripple="1"] #root [data-workspace-shell-content][data-shell-card-below-header]:not([data-shell-card-page])::before,
+html[data-orca-prism="1"][data-ag-cs-conv-ripple="1"] #root .pane-card,
+html[data-orca-prism="1"][data-ag-cs-conv-ripple="1"] #root .pane-card-slot,
+html[data-orca-prism="1"][data-ag-cs-conv-ripple="1"] #root .bg-chat-pane,
+html[data-orca-prism="1"][data-ag-cs-conv-ripple="1"]:not([data-orca-prism-wallpaper="1"]) #root .native-chat-appearance,
+html[data-orca-prism="1"][data-ag-cs-conv-ripple="1"]:not([data-orca-prism-wallpaper="1"]) #root [data-native-chat-root].bg-chat-canvas {
+  background: transparent !important;
+  background-color: transparent !important;
 }
 html[data-orca-prism="1"][data-ag-cs-conv-ripple="1"] [data-orca-prism-ripple-host="1"] .bg-chat-pane {
   background-color: transparent !important;
@@ -332,6 +346,11 @@ html[data-orca-prism="1"][data-ag-cs-conv-ripple="1"] [data-orca-prism-ripple-ho
   overflow: hidden;
   opacity: var(--op-ambient-mul, 1);
   contain: strict;
+}
+#orca-prism-matrix-ripple-layer[data-full-viewport="1"] {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
 }
 #orca-prism-matrix-ripple-layer[data-fallback-fixed="1"] {
   position: fixed;
