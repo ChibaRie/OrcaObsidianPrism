@@ -3753,7 +3753,11 @@
     if (!ctrlResizeObserver || destroyed) return;
     const desired = new Set();
     if (doc.body) desired.add(doc.body);
+    const leftRail = doc.querySelector('nav[class*="rail"]') || doc.querySelector('[data-app-left-column] nav');
+    const leftRailToolbar = leftRail?.querySelector?.('[role="toolbar"]') || leftRail;
     const candidates = [
+      leftRail,
+      leftRailToolbar?.children?.[0] || null,
       doc.querySelector('.right-sidebar-header-inset'),
       doc.querySelector('[data-right-sidebar-open]'),
       doc.querySelector('.app-shell-frame'),
@@ -3788,6 +3792,25 @@
 
     syncCtrlResizeTargets();
 
+    // 优先停靠在 Orca 左侧导航栏（避免多窗格分屏时遮挡顶部标签页）；导航栏隐藏时自动回退至标题栏
+    const rail = typeof layoutApi.collectLeftRailAnchor === 'function' ? layoutApi.collectLeftRailAnchor(doc, window) : null;
+    if (rail) {
+      const prev = ctrlLayoutState;
+      if (ctrlRootEl.getAttribute('data-op-dock') !== 'rail') {
+        ctrlRootEl.setAttribute('data-op-dock', 'rail');
+      }
+      if (!prev || prev.mode !== 'rail' || Math.abs(prev.left - rail.left) >= 0.4 || Math.abs(prev.top - rail.top) >= 0.4) {
+        ctrlRootEl.style.setProperty('--op-ctrl-left', `${rail.left}px`);
+        ctrlRootEl.style.setProperty('--op-ctrl-top', `${rail.top}px`);
+      }
+      ctrlLayoutState = rail;
+      return rail;
+    }
+
+    if (ctrlRootEl.getAttribute('data-op-dock') !== 'titlebar') {
+      ctrlRootEl.setAttribute('data-op-dock', 'titlebar');
+    }
+
     const metrics = layoutApi.collectTitlebarMetrics(doc, window, {
       ignoreRootId: CTRL_ROOT_ID,
       ctrlFabEl,
@@ -3799,6 +3822,7 @@
     const prev = ctrlLayoutState;
     if (
       !prev ||
+      prev.mode === 'rail' ||
       Math.abs(prev.right - next.right) >= 0.4 ||
       Math.abs(prev.top - next.top) >= 0.4 ||
       Math.abs(prev.panelRight - next.panelRight) >= 0.4
@@ -4252,7 +4276,8 @@
             rebuildMascotStage();
           }
         },
-        onOpenChange: () => {
+        onOpenChange: (isOpen) => {
+          if (ctrlFabEl) ctrlFabEl.setAttribute('data-dock-open', isOpen ? '1' : '0');
           positionControlPill();
           syncPopupAvoidance();
         },

@@ -412,4 +412,51 @@ test('构建清单与样式契约：control-pill-layout.js 位于 runtime 之前
   assert.match(css, /#orca-prism-ctrl-root[\s\S]*?right:\s*var\(--op-ctrl-right,\s*148px\)/);
   assert.match(css, /#orca-prism-ctrl-root[\s\S]*?top:\s*var\(--op-ctrl-top,\s*5px\)/);
   assert.match(css, /#orca-prism-ctrl-panel[\s\S]*?right:\s*var\(--op-ctrl-panel-right,\s*0px\)/);
+  assert.match(css, /#orca-prism-ctrl-root\[data-op-dock="rail"\][\s\S]*?left:\s*var\(--op-ctrl-left,\s*6px\)/);
+});
+
+test('左侧导航栏停靠锚点：精准对齐图标组下方、短窗自动防撞底组、导航栏隐藏时返回 null 回退顶栏', () => {
+  const makeNavDoc = ({ navRect, topRect, bottomRect, display = 'flex' }) => {
+    const topGroup = topRect ? { getBoundingClientRect: () => topRect } : null;
+    const bottomGroup = bottomRect ? { getBoundingClientRect: () => bottomRect } : null;
+    const toolbar = {
+      children: [topGroup, bottomGroup].filter(Boolean),
+    };
+    const nav = {
+      isConnected: true,
+      getBoundingClientRect: () => navRect,
+      querySelector: (sel) => (sel === '[role="toolbar"]' ? toolbar : null),
+    };
+    return {
+      doc: { querySelector: (sel) => (sel.includes('rail') ? nav : null) },
+      win: { getComputedStyle: () => ({ display, visibility: 'visible', opacity: '1' }) },
+    };
+  };
+
+  // 正常左侧 40px 导航栏：6 个图标结束于 y=282，底组始于 y=921
+  const normal = makeNavDoc({
+    navRect: { left: 0, top: 36, right: 40, bottom: 995, width: 40, height: 959 },
+    topRect: { left: 6, top: 44, right: 34, bottom: 282, width: 28, height: 238 },
+    bottomRect: { left: 6, top: 921, right: 34, bottom: 991, width: 28, height: 70 },
+  });
+  const anchor = layout.collectLeftRailAnchor(normal.doc, normal.win);
+  assert.deepEqual(anchor, { mode: 'rail', left: 6, top: 296, size: 28 });
+
+  // 极矮窗口：顶部组底部 + gap 若将撞到底部组，自动向上钳位避免重叠
+  const shortWin = makeNavDoc({
+    navRect: { left: 0, top: 36, right: 40, bottom: 390, width: 40, height: 354 },
+    topRect: { left: 6, top: 44, right: 34, bottom: 282, width: 28, height: 238 },
+    bottomRect: { left: 6, top: 310, right: 34, bottom: 380, width: 28, height: 70 },
+  });
+  const clamped = layout.collectLeftRailAnchor(shortWin.doc, shortWin.win);
+  assert.ok(clamped && clamped.mode === 'rail');
+  assert.ok(clamped.top + clamped.size <= 310 - 10 + 0.1, `短窗不得遮挡底组按钮: top=${clamped.top}`);
+
+  // 导航栏自动隐藏（width=0 或 display:none）：返回 null，交由标题栏兜底
+  const hidden = makeNavDoc({
+    navRect: { left: 0, top: 36, right: 0, bottom: 995, width: 0, height: 959 },
+    topRect: null,
+    bottomRect: null,
+  });
+  assert.equal(layout.collectLeftRailAnchor(hidden.doc, hidden.win), null);
 });

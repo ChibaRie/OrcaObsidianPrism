@@ -434,6 +434,59 @@
     };
   }
 
+  /**
+   * 探测 Orca 左侧导航栏（nav.group/rail）的停靠锚点：
+   * 将 28×28 的 Prism 图标按钮对齐到左侧导航栏顶部图标组下方，彻底避免多窗格分屏时遮挡顶部标签页；
+   * 若导航栏被自动隐藏或当前页面无左侧导航栏，返回 null 以便回退至标题栏模式。
+   */
+  function collectLeftRailAnchor(doc, win, { buttonSize = 28, gap = 14, bottomMargin = 10 } = {}) {
+    if (!doc || !win) return null;
+    const nav = doc.querySelector?.('nav[class*="rail"]') || doc.querySelector?.('[data-app-left-column] nav');
+    if (!nav || !nav.isConnected) return null;
+
+    let ncs;
+    try {
+      ncs = win.getComputedStyle(nav);
+    } catch {
+      return null;
+    }
+    if (!ncs || ncs.display === 'none' || ncs.visibility === 'hidden' || Number(ncs.opacity) <= 0.05) {
+      return null;
+    }
+    const nr = nav.getBoundingClientRect?.();
+    if (!nr || nr.width < 24 || nr.width > 80 || nr.height < 120) return null;
+    if (nr.right <= 20 || nr.left < -4 || nr.left > 48) return null;
+
+    const toolbar = nav.querySelector?.('[role="toolbar"]') || nav;
+    const kids = toolbar.children ? Array.from(toolbar.children) : [];
+    const topGroup = kids[0] || null;
+    const bottomGroup = kids.length >= 2 ? kids[kids.length - 1] : null;
+
+    const tr = topGroup?.getBoundingClientRect?.();
+    const br = bottomGroup?.getBoundingClientRect?.();
+
+    const size = Number.isFinite(Number(buttonSize)) && Number(buttonSize) >= 20 ? Number(buttonSize) : 28;
+    const safeGap = Number.isFinite(Number(gap)) && Number(gap) >= 4 ? Number(gap) : 14;
+    const safeBottom = Number.isFinite(Number(bottomMargin)) && Number(bottomMargin) >= 4 ? Number(bottomMargin) : 10;
+
+    const minTop = nr.top + 8;
+    const rawTop = tr && tr.height > 0 && tr.bottom >= nr.top ? tr.bottom + safeGap : minTop;
+    const bottomLimit =
+      br && br.height > 0 && br.top > nr.top + size ? Math.min(nr.bottom - safeBottom, br.top - safeBottom) : nr.bottom - safeBottom;
+
+    if (bottomLimit - minTop < size) return null;
+
+    const top = roundTenth(Math.max(minTop, Math.min(rawTop, bottomLimit - size)));
+    const left = roundTenth(nr.left + (nr.width - size) / 2);
+
+    return {
+      mode: 'rail',
+      left,
+      top,
+      size,
+    };
+  }
+
   return {
     DEFAULT_RIGHT,
     DEFAULT_TOP,
@@ -448,5 +501,6 @@
     getVisibleTitlebarRect,
     isInsideScrollableTabList,
     collectTitlebarMetrics,
+    collectLeftRailAnchor,
   };
 });
