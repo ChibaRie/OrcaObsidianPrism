@@ -28,7 +28,7 @@ const ROOT_DIR = fileURLToPath(new URL('../', import.meta.url));
 export const CONFIG_PATH = path.join(ROOT_DIR, 'config.json');
 export const USER_CONFIG_PATH = path.join(ROOT_DIR, 'user-config.state.json');
 export const DAEMON_SCRIPT = fileURLToPath(import.meta.url);
-export const DAEMON_VERSION = '2.7.1';
+export const DAEMON_VERSION = JSON.parse(fs.readFileSync(path.join(ROOT_DIR, 'package.json'), 'utf8')).version;
 export const PID_PATH = path.join(ROOT_DIR, '.daemon.pid');
 const LOG_PATH = path.join(ROOT_DIR, 'daemon.log');
 const LOG_LIMIT = 256 * 1024;
@@ -58,6 +58,8 @@ export const DEFAULT_CONFIG = {
   convAura: true,
   convRipple: false,
   streamChoreography: true,
+  codeFolding: true,
+  turnNavigation: true,
   prismRim: true,
   glassSurface: true,
   smoothCaret: true,
@@ -166,6 +168,24 @@ export function saveConfig(next, configPath = CONFIG_PATH, userConfigPath = unde
   }
 }
 
+// Native plugin tokens are inline on <html>. A manual Prism choice must override them
+// without mutating Orca's saved preferences. Standalone installs retain the CSS fallback.
+function readThemeStyles() {
+  const dir = path.resolve(ROOT_DIR, '../obsidian-prism-themes/themes');
+  if (!fs.existsSync(dir)) return '';
+  return fs.readdirSync(dir).filter((name) => /^prism-[a-z]+\.json$/.test(name)).map((name) => {
+    const { base, tokens } = JSON.parse(fs.readFileSync(path.join(dir, name), 'utf8'));
+    if (!['dark', 'light'].includes(base)) throw new Error('Invalid theme base: ' + name);
+    const declarations = Object.entries(tokens).map(([key, value]) => {
+      if (!/^--[a-z0-9-]+$/.test(key) || !/^#[a-f0-9]{6}$/i.test(value)) throw new Error('Invalid theme token: ' + key);
+      return key + ':' + value + ' !important;';
+    });
+    const preset = name.slice('prism-'.length, -'.json'.length) + '-' + base;
+    return 'html[data-orca-prism="1"][data-orca-prism-surface="' + preset + '"]{' + declarations.join('') + '}';
+  }).join('\n');
+}
+
+let themeStyles;
 function readBundle(rootDir) {
   const manifestPath = path.join(rootDir, 'src', 'bundle-manifest.json');
   let raw;
@@ -177,6 +197,7 @@ function readBundle(rootDir) {
   const manifest = raw === undefined ? DEFAULT_MANIFEST : JSON.parse(raw.replace(/^\uFEFF/, ''));
   const readAssets = (files) => files.map((file) => fs.readFileSync(path.join(rootDir, file), 'utf8'));
   const css = readAssets(manifest.css);
+  if (manifest.nativeThemes) css.push(themeStyles ??= readThemeStyles());
   const scripts = readAssets(manifest.scripts);
   const hash = createHash('sha256').update(JSON.stringify([raw ?? manifest, css, scripts])).digest('hex').slice(0, 12);
   return { css: css.join('\n'), scripts, hash };
@@ -209,6 +230,7 @@ export function buildInjectionBundle({
   const spectrumPoster = readSpectrumPreviewDataUrl(rootDir);
   return [
     ';window.__orcaPrismTeardown?.();',
+    'window.__orcaPrismVersion = ' + JSON.stringify(DAEMON_VERSION) + ';',
     'window.__orcaPrismCssText = ' + JSON.stringify(bundle.css) + ';',
     'window.__orcaPrismInitialConfig = ' + JSON.stringify(safeCfg) + ';',
     'window.__orcaPrismHostAliases = ' + JSON.stringify(hostAliases) + ';',
@@ -570,8 +592,20 @@ async function attach(target, keepSession) {
   const session = { client, wsUrl: target.webSocketDebuggerUrl, lastLocalKvAt: 0, lastLocalKvDigest: '', telemetryPushed: false };
   try {
     if (keepSession) {
+      const { frameTree } = await client.send('Page.getFrameTree');
+      const mainFrameId = frameTree.frame.id;
+      let mainContextId = null;
+      client.on('Runtime.executionContextCreated', ({ context }) => {
+        if (context.auxData?.isDefault && context.auxData.frameId === mainFrameId) mainContextId = context.id;
+      });
+      client.on('Runtime.executionContextDestroyed', ({ executionContextId }) => {
+        if (mainContextId === executionContextId) mainContextId = null;
+      });
+      client.on('Runtime.executionContextsCleared', () => { mainContextId = null; });
       client.on('Runtime.bindingCalled', (params) => {
-        if (params?.name === CONFIG_BINDING) {
+        // Runtime.addBinding also exposes functions to embedded web and plugin frames.
+        if (mainContextId == null || params.executionContextId !== mainContextId) return;
+        if (params.name === CONFIG_BINDING) {
           try {
             const parsed = JSON.parse(params.payload);
             if (parsed && typeof parsed === 'object' && parsed.wallpaper) {

@@ -227,6 +227,7 @@ test('方案 B 兜底：无协议事件时自动降级 DOM MutationObserver 观�
 
   tracker.notifyUserSubmit(sid, 50_000);
   tracker.ingestDomMutation(sid, { running: true, visibleTextLen: 0, nowMs: 50_050 });
+  assert.equal(tracker.getSessionMetrics(sid).activeMode, 'dom-observer');
   // 思考块展开持续 3s：暂停吐字计时
   tracker.ingestDomMutation(sid, { running: true, visibleTextLen: 20, hasThinkingOrToolMutation: true, nowMs: 50_400 });
   tracker.ingestDomMutation(sid, { running: true, visibleTextLen: 50, hasThinkingOrToolMutation: true, nowMs: 53_000 });
@@ -247,6 +248,7 @@ test('方案 B 兜底：无协议事件时自动降级 DOM MutationObserver 观�
 
   const m = tracker.getSessionMetrics(sid);
   assert.equal(m.source, 'dom-observer');
+  assert.equal(m.activeMode, null, '完成轮次的速率来源不是当前运行信号');
   assert.equal(engine.formatStreamSourceLabel(m, false), '实时观测 (估算)');
   assert.equal(m.ttftRawSec, 0.4);
   assert.equal(m.ttftVisibleSec, 3.4);

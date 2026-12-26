@@ -115,8 +115,23 @@
       ownsObjectUrl = false;
     }
 
+    function clearPresentation() {
+      removeLayer();
+      const rootEl = doc.documentElement;
+      rootEl.removeAttribute('data-orca-prism-wallpaper');
+      for (const prop of Array.from(rootEl.style)) {
+        if (prop.startsWith('--op-wp-')) rootEl.style.removeProperty(prop);
+      }
+    }
+
     function apply(cfg) {
       if (destroyed) return;
+      if (!cfg?.enabled) {
+        activeEnabled = false;
+        clearPresentation();
+        onMediaChange?.(null);
+        return;
+      }
       const wp = cfg?.wallpaper && typeof cfg.wallpaper === 'object' ? cfg.wallpaper : {};
       pauseOnBlur = wp.pauseOnBlur !== false;
       blurSaver = Boolean(cfg?.blurSaver);
@@ -135,7 +150,7 @@
       rootEl.style.setProperty('--op-wp-blur', `${Math.max(0, Math.min(24, blur))}px`);
       rootEl.style.setProperty('--op-wp-panel-alpha', String(Math.max(0, Math.min(100, panelAlpha)) / 100));
       rootEl.style.setProperty('--op-wp-bubble-alpha', String(Math.max(0, Math.min(100, bubbleAlpha)) / 100));
-      rootEl.style.setProperty('--op-wp-conv-overlay', String(Math.max(0, Math.min(85, convOverlay)) / 100));
+      rootEl.style.setProperty('--op-wp-conv-overlay', String(Math.max(0, Math.min(100, convOverlay)) / 100));
       rootEl.style.setProperty('--op-wp-fit', wp.fit === 'contain' ? 'contain' : 'cover');
       rootEl.style.setProperty('--op-wp-pos', wp.position || 'center');
 
@@ -352,13 +367,8 @@
           fn();
         } catch {}
       }
-      removeLayer();
+      clearPresentation();
       revokeUrl();
-      const rootEl = doc.documentElement;
-      rootEl.removeAttribute('data-orca-prism-wallpaper');
-      for (const prop of Array.from(rootEl.style)) {
-        if (prop.startsWith('--op-wp-')) rootEl.style.removeProperty(prop);
-      }
     }
 
     return {

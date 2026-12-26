@@ -1,7 +1,7 @@
 // 优雅重启 Orca（携带 --remote-debugging-port=0）并等待皮肤自动注入完成
 import { execFileSync, spawn } from 'node:child_process';
 import { listOrcaPages, readOrcaCdpPort } from './src/cdp-client.mjs';
-import { CDP_FLAG, resolveOrcaExePath } from './src/shortcuts.mjs';
+import { CDP_FLAG, POWERSHELL_UTF8, resolveOrcaExePath } from './src/shortcuts.mjs';
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -11,11 +11,23 @@ async function main() {
     throw new Error('未找到本机 Orca.exe 安装路径');
   }
 
-  console.log('=== 1. 正在关闭当前 Orca 进程 ===');
+  console.log('=== 1. 等待 Orca 主窗口正常退出（保留后台会话） ===');
+  // Orca 的会话宿主也叫 Orca.exe。只关闭此次安装的窗口，用户取消或最小化到托盘时停止。
+  const close = [
+    POWERSHELL_UTF8,
+    "$ErrorActionPreference = 'Stop'",
+    '$windows = @(Get-Process -Name Orca -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq $env:ORCA_PRISM_EXE -and $_.MainWindowHandle -ne 0 })',
+    'if ($windows.Count -gt 1) { exit 2 }',
+    'if ($windows.Count -eq 1) { $p = $windows[0]; if (!$p.CloseMainWindow() -or !$p.WaitForExit(20000)) { exit 3 } }',
+    'elseif (Get-CimInstance Win32_Process -Filter "Name=\'Orca.exe\'" | Where-Object { $_.ExecutablePath -eq $env:ORCA_PRISM_EXE -and $_.CommandLine -notmatch "--type=" }) { exit 4 }',
+  ].join('\n');
   try {
-    execFileSync('taskkill.exe', ['/IM', 'Orca.exe', '/F'], { stdio: 'ignore', windowsHide: true });
-  } catch {}
-  await sleep(1400);
+    execFileSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', close], {
+      env: { ...process.env, ORCA_PRISM_EXE: exePath }, windowsHide: true, timeout: 25000, stdio: 'pipe',
+    });
+  } catch (err) {
+    throw new Error('无法正常关闭 Orca。请保存工作并从托盘退出后重试，未强制结束任何进程。', { cause: err });
+  }
 
   console.log(`=== 2. 以 CDP 模式启动 Orca (${CDP_FLAG}) ===`);
   // 清除父进程可能继承的 ELECTRON_RUN_AS_NODE，避免 Electron 误以 Node CLI 模式启动

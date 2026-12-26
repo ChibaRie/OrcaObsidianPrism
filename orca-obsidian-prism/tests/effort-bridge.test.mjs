@@ -672,6 +672,59 @@ test('Claude 场景保留 Ultracode 与 ⚡ 快速按钮可见可点，并剥离
   assert.equal(chips[2].getAttribute('data-active'), '1');
 });
 
+test('独立推理面板只修改当前 Composer，旧窗口销毁后拒绝落到另一会话', () => {
+  const h = createBridgeHarness({
+    modelLabel: 'Test', modelValue: 'test', currentValue: 'high',
+    choices: [{ value: 'low', label: 'Low' }, { value: 'high', label: 'High' }],
+  });
+  const host = h.ctx.__orcaPrismHostBridge;
+  const snapshot = host.readOrcaFiberState;
+  const panes = ['left', 'right'].map((sessionId) => {
+    const card = h.doc.createElement('div');
+    const btn = h.doc.createElement('button');
+    btn.setAttribute('aria-label', 'Model ' + sessionId);
+    card.appendChild(btn);
+    h.doc.body.appendChild(card);
+    return { card, btn, sessionId };
+  });
+  host.readOrcaFiberState = (btn) => ({ ...snapshot(), ...(panes.find((p) => p.btn === btn) || panes[0]) });
+  const calls = [];
+  host.commitOrcaOption = (st, model, value) => calls.push([st.sessionId, value]);
+  h.bridge.sync(panes[1].card);
+  assert.equal(h.bridge.openPopover(), true);
+  const chip = h.doc.querySelector('.op-effort-chip');
+  chip.click();
+  panes[1].card.remove();
+  chip.click();
+  assert.deepEqual(calls, [['right', 'low']]);
+  h.bridge.destroy();
+});
+test('只有一个可调档位时保留原生控件，独立开关不能冒充档位', () => {
+  const h = createBridgeHarness({
+    modelLabel: 'Claude', modelValue: 'claude', currentValue: 'high',
+    choices: ['high', 'ultracode', 'arguments'].map((value) => ({ value, label: value })),
+  });
+  const ui = buildNewOrcaDialog(h.doc, { withToggles: true });
+  h.bridge.sync();
+  assert.equal(h.bridge.openPopover(), false);
+  assert.equal(ui.effortWrap.hasAttribute('data-orca-prism-native-effort-control'), false);
+  assert.equal(ui.rowsCol.querySelector('.op-native-effort-slot'), null);
+});
+
+test('模型切换时拒绝旧按钮的延迟提交，同数量的新档位必须重建', () => {
+  const levels = (...keys) => keys.map((value) => ({ value, label: value }));
+  const h = createBridgeHarness({ modelLabel: 'Model', modelValue: 'a', currentValue: 'high', choices: levels('low', 'high') });
+  const ui = buildNewOrcaDialog(h.doc);
+  h.bridge.sync();
+  const previous = ui.rowsCol.querySelector('.op-effort-chip');
+  h.setState({ modelValue: 'b', choices: levels('medium', 'high') });
+  previous.click();
+  assert.deepEqual(h.committedCalls, []);
+  h.bridge.sync();
+  ui.rowsCol.querySelector('.op-effort-chip').click();
+  assert.deepEqual(h.committedCalls, ['medium']);
+});
+
 test('含「自适应 / Adaptive」档位时严守强制排第一位铁律', () => {
   const h = createBridgeHarness({
     modelLabel: 'Gemini 4 Carbon',

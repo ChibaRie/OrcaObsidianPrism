@@ -25,6 +25,8 @@
     let popoverEl = null;
     let popoverOpen = false;
     let popoverAnchor = null;
+    let composer = null;
+    let nativeAnchor = null;
     let popoverSlider = null;
     let popoverCrystal = null;
     let popoverCrystalCv = null;
@@ -92,10 +94,12 @@
     /**
      * 读取当前 Orca 活跃会话的推理强度快照（自适应强制排第一位，剥离 Ultracode / arguments 非档位项）
      */
-    function readEffortSnapshot() {
+    function readEffortSnapshot(anchor) {
       const br = getBridge();
       if (!br) return null;
-      const st = br.readOrcaFiberState();
+      const btn = anchor || br.findVisibleModelButton(composer || doc);
+      if ((composer && !btn) || (btn && !btn.isConnected)) return null;
+      const st = br.readOrcaFiberState(btn);
       const rawChoices = st?.effortOption?.kind?.choices;
       if (!Array.isArray(rawChoices) || !rawChoices.length) return null;
 
@@ -105,9 +109,8 @@
         const v = String(ch?.value ?? ch?.effort ?? ch?.id ?? '').trim().toLowerCase();
         return v !== 'ultracode' && v !== 'arguments';
       });
-      const effectiveChoices = sliderChoices.length >= 2 ? sliderChoices : rawChoices;
-
-      const sorted = br.sortEffortChoicesAdaptiveFirst(effectiveChoices);
+      if (sliderChoices.length < 2) return null;
+      const sorted = br.sortEffortChoicesAdaptiveFirst(sliderChoices);
       const curVal = String(st.effortOption.kind.currentValue || '');
       const isUltracodeActive = curVal.trim().toLowerCase() === 'ultracode';
       if (!isUltracodeActive && curVal) {
@@ -148,6 +151,7 @@
       return {
         fiberState: st,
         modelLabel,
+        signature: JSON.stringify([st.sessionId, st.tabId, modelVal, modelLabel, levels.map((lv) => [lv.value, lv.label])]),
         isClaude: /claude|opus|sonnet|haiku/i.test(modelLabel),
         isUltracodeActive,
         levels,
@@ -266,15 +270,18 @@
     /**
      * 在给定容器内挂载「星空 22 粒子滑块 + WebGL2 切面水晶条 + 快捷档位按钮」
      */
-    function mountSliderInto(container, valueEl, chipsEl, isPopover) {
+    function mountSliderInto(container, valueEl, chipsEl, isPopover, snap) {
       const lib = G.AntigravityCodexEffortSlider;
-      const snap = readEffortSnapshot();
+      const current = () => {
+        const live = readEffortSnapshot(snap.fiberState.btn);
+        return live?.signature === snap.signature && container.isConnected ? live : null;
+      };
       if (!lib || typeof lib.mountCodexEffortSlider !== 'function' || !snap) return null;
 
       const br = getBridge();
       const seat = {
         _read: () => {
-          const cur = readEffortSnapshot() || snap;
+          const cur = current() || snap;
           return {
             baseName: cur.modelLabel,
             isClaude: cur.isClaude,
@@ -289,7 +296,8 @@
         effortLevels: snap.levels,
         currentEffort: snap.current?.effort || '',
         selectEffort: (effortKeyOrItem) => {
-          const cur = readEffortSnapshot() || snap;
+          const cur = current();
+          if (!cur) return;
           const targetKey =
             typeof effortKeyOrItem === 'object'
               ? effortKeyOrItem.value || effortKeyOrItem.effort
@@ -314,7 +322,8 @@
         valueElement: valueEl,
         onVisualChange: (info) => {
           if (chipsEl && info) {
-            const cur = readEffortSnapshot() || snap;
+            const cur = current();
+            if (!cur) return;
             if (cur.isUltracodeActive) {
               syncChipsActive(chipsEl, '__none__');
               return;
@@ -329,7 +338,8 @@
       if (trackEl) mountCrystalOnTrack(trackEl, isPopover);
 
       renderChips(chipsEl, snap, (lv) => {
-        const cur = readEffortSnapshot() || snap;
+        const cur = current();
+        if (!cur) return;
         br.commitOrcaOption(cur.fiberState, null, lv.value);
         syncChipsActive(chipsEl, lv.value);
         if (nativeHostEl && !isPopover) nativeHostEl.removeAttribute('data-ultracode');
@@ -417,11 +427,11 @@
 
     function openPopover(anchorEl) {
       if (!isEnabled()) return false;
-      const snap = readEffortSnapshot();
+      const snap = readEffortSnapshot(anchorEl);
       if (!snap) return false;
 
       const pop = ensurePopover();
-      popoverAnchor = anchorEl || getBridge()?.findVisibleModelButton(doc) || doc.getElementById('orca-prism-ctrl-fab');
+      popoverAnchor = snap.fiberState.btn || anchorEl;
       disposePopoverInstances();
 
       const valEl = pop.querySelector('[data-ef="val"]');
@@ -432,7 +442,7 @@
       if (modelEl) modelEl.textContent = snap.modelLabel;
 
       popoverOpen = true;
-      lastPopoverSig = `${snap.modelLabel}|${snap.current?.value || ''}|${snap.levels.length}`;
+      lastPopoverSig = snap.signature;
       pop.setAttribute('data-open', '1');
 
       // 定位：优先弹出在锚点上方，锚点在顶栏时向下弹出（先完成定位再通知宿主做真实几何重叠避让）
@@ -446,7 +456,7 @@
       pop.style.top = `${Math.round(top)}px`;
       if (typeof onOpenStateChange === 'function') onOpenStateChange(true);
 
-      popoverSlider = mountSliderInto(hostEl, valEl, chipsEl, true);
+      popoverSlider = mountSliderInto(hostEl, valEl, chipsEl, true, snap);
 
       if (G.__agMotionEngine?.spring) {
         G.__agMotionEngine.spring(
@@ -464,6 +474,7 @@
     function closePopover() {
       if (!popoverOpen && popoverEl?.getAttribute('data-open') !== '1') return;
       popoverOpen = false;
+      popoverAnchor = null;
       if (popoverEl) popoverEl.setAttribute('data-open', '0');
       disposePopoverInstances();
       if (typeof onOpenStateChange === 'function') onOpenStateChange(false);
@@ -678,6 +689,7 @@
     }
 
     function disposeNativeEnhancement() {
+      nativeAnchor = null;
       if (nativeRaf) {
         cancelAnimationFrame(nativeRaf);
         nativeRaf = 0;
@@ -727,19 +739,21 @@
         return;
       }
 
-      const snap = readEffortSnapshot();
-      if (!snap || snap.levels.length < 2) {
+      const trigger = targetDialog.id && doc.querySelector(`button[aria-controls="${CSS.escape(targetDialog.id)}"]`);
+      const snap = readEffortSnapshot(trigger || null);
+      if (!snap) {
         if (nativeHostEl || nativeContainerEl) disposeNativeEnhancement();
         return;
       }
 
-      const levelsSig = `${snap.modelLabel}|${nativeTarget.mode}|${snap.levels.map((lv) => lv.value).join(',')}`;
+      const levelsSig = snap.signature + nativeTarget.mode;
       const curVal = snap.isUltracodeActive ? 'ultracode' : String(snap.current?.value || '');
 
       if (
         nativeHostEl &&
         targetDialog.contains(nativeHostEl) &&
         nativeContainerEl === nativeTarget.footerHost &&
+        nativeAnchor === snap.fiberState.btn &&
         levelsSig === lastNativeSig
       ) {
         // React 重渲染或切换模型开关时，实时同步隐藏标记与右侧开关行显隐状态
@@ -774,7 +788,7 @@
       slot.innerHTML = `
         <div class="op-effort-pop-head op-native-effort-head">
           <span class="op-effort-pop-title"><span class="op-effort-pop-dot"></span>推理强度 · 星空水晶轨</span>
-          <span class="op-effort-pop-val" data-ef="val">${snap.current?.label || '—'}</span>
+          <span class="op-effort-pop-val" data-ef="val">—</span>
         </div>
         <div class="op-effort-slider-host" data-ef="sliderHost"></div>
         <div class="op-effort-chips op-native-effort-chips" data-ef="chips"></div>
@@ -788,7 +802,9 @@
       const valEl = slot.querySelector('[data-ef="val"]');
       const hostEl = slot.querySelector('[data-ef="sliderHost"]');
       const chipsEl = slot.querySelector('[data-ef="chips"]');
-      nativeSlider = mountSliderInto(hostEl, valEl, chipsEl, false);
+      if (valEl) valEl.textContent = snap.current?.label || '—';
+      nativeAnchor = snap.fiberState.btn;
+      nativeSlider = mountSliderInto(hostEl, valEl, chipsEl, false, snap);
     }
 
     const onPointerMove = (ev) => {
@@ -842,8 +858,9 @@
       closePopover,
       suspend: suspendAll,
       isOpen: () => popoverOpen,
-      sync() {
+      sync(currentComposer = null) {
         if (destroyed) return;
+        composer = currentComposer;
         if (!isEnabled()) {
           suspendAll();
           return;
@@ -851,19 +868,16 @@
         clearLegacyComposerTrigger();
         syncNativePopoverEnhancement();
         if (popoverOpen) {
-          const snap = readEffortSnapshot();
-          if (!snap) {
+          const snap = readEffortSnapshot(popoverAnchor);
+          if (!snap || (composer && !composer.contains(popoverAnchor))) {
             closePopover();
+          } else if (snap.signature !== lastPopoverSig) {
+            openPopover(popoverAnchor);
           } else {
-            const sig = `${snap.modelLabel}|${snap.current?.value || ''}|${snap.levels.length}`;
-            if (sig !== lastPopoverSig) {
-              lastPopoverSig = sig;
-              const valEl = popoverEl?.querySelector('[data-ef="val"]');
-              const modelEl = popoverEl?.querySelector('[data-ef="model"]');
-              const chipsEl = popoverEl?.querySelector('[data-ef="chips"]');
-              if (valEl && snap.current) valEl.textContent = snap.current.label;
-              if (modelEl) modelEl.textContent = snap.modelLabel;
-              if (chipsEl && snap.current) syncChipsActive(chipsEl, snap.current.value);
+            const valEl = popoverEl.querySelector('[data-ef="val"]');
+            if (valEl && valEl.textContent !== snap.current.label) {
+              valEl.textContent = snap.current.label;
+              syncChipsActive(popoverEl.querySelector('[data-ef="chips"]'), snap.isUltracodeActive ? '__none__' : snap.current.value);
               popoverSlider?.refresh?.();
             }
           }

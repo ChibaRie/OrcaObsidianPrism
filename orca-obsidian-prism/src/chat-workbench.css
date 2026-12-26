@@ -1,0 +1,68 @@
+/* overflow:hidden 会抢占 sticky 的滚动参考系。只替换已识别的原生代码卡裁剪方式。 */
+html[data-orca-prism="1"] .native-chat-appearance [data-op-code] {
+  overflow: clip !important;
+}
+
+html[data-orca-prism="1"] .native-chat-appearance [data-op-code] > [data-op-code-header] {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background-color: var(--op-wp-card-bg);
+}
+
+html[data-orca-prism="1"] .native-chat-appearance [data-op-code="plain"] {
+  display: flex;
+  flex-direction: column;
+}
+
+html[data-orca-prism="1"] .native-chat-appearance [data-op-code="plain"] > [data-op-code-header] {
+  order: -1;
+  right: auto;
+  justify-content: flex-end;
+  min-height: 30px;
+  padding-inline: 12px;
+  opacity: 1;
+  pointer-events: auto;
+}
+
+html[data-orca-prism="1"] .native-chat-appearance [data-op-code="plain"] > pre[data-native-chat-code-content] {
+  margin-right: 0;
+  padding-right: 12px;
+}
+
+html[data-orca-prism="1"] .native-chat-appearance [data-op-code-folded] > pre[data-native-chat-code-content] {
+  display: none;
+}
+
+html[data-orca-prism="1"] .native-chat-appearance .op-code-fold {
+  min-height: 24px;
+  padding: 2px 6px;
+  border: 0;
+  border-radius: var(--ag-cs-r-sm);
+  background: transparent;
+  color: var(--op-fg-secondary);
+  font: 500 12px/1.4 var(--font-sans, system-ui);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  cursor: pointer;
+  user-select: none;
+}
+
+/* 让语言栏标签不参与原生消息的选区复制和文本统计。 */
+html[data-orca-prism="1"] .native-chat-appearance .op-code-fold::before {
+  content: attr(data-label);
+}
+
+html[data-orca-prism="1"] .native-chat-appearance .op-code-fold:is(:hover, :focus-visible, [aria-expanded="false"]) {
+  color: var(--op-fg-primary);
+  background: var(--op-accent-soft);
+}
+
+html[data-orca-prism="1"] .native-chat-appearance .op-code-fold:active {
+  background: var(--op-accent-border);
+}
+
+html[data-orca-prism="1"] .native-chat-appearance .op-code-fold:focus-visible {
+  outline: 2px solid var(--op-accent);
+  outline-offset: 1px;
+}

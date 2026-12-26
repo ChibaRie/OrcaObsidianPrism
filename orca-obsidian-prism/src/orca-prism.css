@@ -86,7 +86,10 @@ html[data-orca-prism="1"][data-ag-cs-theme="dark"][data-ag-cs-palette="warm"] {
 }
 
 /* 主题 3：Titanium Dark 钛金深蓝暗色 */
-html[data-orca-prism="1"][data-ag-cs-theme="dark"][data-orca-prism-surface="titanium-dark"] {
+html[data-orca-prism="1"][data-ag-cs-theme="dark"][data-orca-prism-preset="titanium-dark"] {
+  --op-wp-base-bg: #0b0d14;
+  --op-wp-side-bg: #090d18;
+  --op-wp-card-bg: #111522;
   --op-surface-glass: rgba(14, 18, 30, 0.94);
   --op-surface-elevated: rgba(20, 26, 42, 0.95);
   --op-surface-border: rgba(160, 184, 240, 0.18);
@@ -149,7 +152,10 @@ html[data-orca-prism="1"][data-ag-cs-theme="light"][data-ag-cs-palette="warm"] {
 }
 
 /* 主题 6：Nebula Light 星云钛白浅色 */
-html[data-orca-prism="1"][data-ag-cs-theme="light"][data-orca-prism-surface="nebula-light"] {
+html[data-orca-prism="1"][data-ag-cs-theme="light"][data-orca-prism-preset="nebula-light"] {
+  --op-wp-base-bg: #f6f7fb;
+  --op-wp-side-bg: #e4e9f8;
+  --op-wp-card-bg: #ffffff;
   --op-surface-glass: rgba(247, 248, 253, 0.96);
   --op-surface-elevated: rgba(255, 255, 255, 0.98);
   --op-surface-border: rgba(30, 46, 90, 0.14);

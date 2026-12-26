@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
-// Orca Obsidian Prism — Shadow DOM Prism Dock 侧栏控制台（外观 / 壁纸 + Wallpaper Engine / 动效 / 伙伴 / 系统）
+// Orca Obsidian Prism — Shadow DOM Prism Dock 侧栏控制台
 // Adapted from RMvdesi/obsidian-prism & XiGuaOhh/codex-prism (GPL-3.0-only).
 (function (root, factory) {
   const api = factory();
@@ -16,6 +16,8 @@
   const SPECTRUM_FILE = '@spectrum';
 
   const SVG_PATHS = {
+    themes: 'M4 4h16a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1ZM9 4v16m0-10h12',
+    workspace: 'M7 4H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2H7Zm0 5 3 3-3 3m6 0h4',
     appearance: 'M12 3a9 9 0 1 0 0 18c1.7 0 2.1-1.4 1.3-2.6-1.1-1.7.1-3.5 2.2-3.5H18a3 3 0 0 0 3-3C21 7 17 3 12 3ZM7.4 11h.1m2.4-3.8h.1m4.2.1h.1m2.8 3.2h.1',
     wallpaper: 'M5 4h14q2 0 2 2v12q0 2-2 2H5q-2 0-2-2V6q0-2 2-2ZM3 16l5-5 5 5 3-3 5 5M14.5 8a1.5 1.5 0 1 0 3 0 1.5 1.5 0 1 0-3 0Z',
     motion: 'M2 13h4l3.5-9 5 16 3.5-10 2 3h2',
@@ -144,6 +146,8 @@ div, section, header, nav, main, button, input, select, label, p, h2, h3, span, 
 button, input, select { font-family: inherit; font-size: inherit; color: inherit; }
 button { cursor: pointer; border: 0; background: transparent; padding: 0; -webkit-app-region: no-drag; }
 button:disabled { opacity: 0.42; cursor: default; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.prism-dock:focus { outline: none; }
 button:not(:disabled):active { scale: 0.975; }
 button, .switch span { transition: color 150ms, background-color 150ms, box-shadow 150ms, scale 180ms var(--ease-dock); }
 svg { flex: none; }
@@ -158,7 +162,7 @@ svg { flex: none; }
   border-top-left-radius: 12px;
   border-left: 1px solid var(--hairline);
   display: grid;
-  grid-template: "head rail" auto "main rail" 1fr / minmax(0, 1fr) var(--rail-width);
+  grid-template: "head rail" auto "main rail" minmax(0, 1fr) "notice rail" auto / minmax(0, 1fr) var(--rail-width);
   background: var(--dock-bg);
   backdrop-filter: var(--dock-blur);
   -webkit-backdrop-filter: var(--dock-blur);
@@ -276,6 +280,10 @@ svg { flex: none; }
 }
 .model-name { font-size: 12px; font-weight: 500; padding: 6px 7px 4px; gap: 6px; }
 .model-name > svg { opacity: 0.82; }
+.theme-caption { display: block; margin: 0 7px 6px; font-size: 11.5px; color: var(--ink-muted); line-height: 1.4; }
+.theme-card { display: flex; flex-direction: column; align-items: stretch; }
+.theme-card .model { flex: none; }
+.theme-card .model-name { flex-wrap: wrap; }
 .checked { display: grid; place-items: center; width: 16px; height: 16px; border-radius: 50%; background: var(--accent); color: var(--ink-on-accent); margin-left: auto; }
 .checked svg { stroke-width: 2.6; }
 .model {
@@ -376,7 +384,7 @@ svg { flex: none; }
 .font-input:focus { border-color: var(--accent-edge); }
 
 .notice {
-  z-index: 20; position: absolute; inset: auto calc(14px + var(--rail-width)) 16px 14px;
+  grid-area: notice; margin: 0 14px 14px; min-width: 0; overflow-wrap: anywhere;
   border: 1px solid var(--hairline-strong); border-radius: 12px; background: var(--dock-solid);
   box-shadow: var(--dock-shadow); padding: 11px 12px; display: flex; justify-content: space-between; align-items: center; gap: 9px;
 }
@@ -384,6 +392,15 @@ svg { flex: none; }
 .question { position: absolute; inset: 0; z-index: 25; background: #0006; display: grid; place-items: center; padding: 24px; }
 .question .dock-group { background: var(--dock-solid); width: min(100%, 280px); box-shadow: var(--dock-shadow); }
 .question .wrap { justify-content: end; }
+@container dock-main (max-width: 300px) {
+  .dock-group { padding: 10px; }
+  .setting { flex-wrap: wrap; }
+  .segment { padding-inline: 6px; }
+  .theme-caption { margin-inline: 5px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .prism-dock, :host([data-dock-open="0"]) .prism-dock, button, .preview img, .switch span { transition: none; }
+}
 `;
 
   function mountPrismDock({
@@ -458,7 +475,12 @@ svg { flex: none; }
     const main = el('main', 'dock-main');
     const handle = el('div', 'dock-resize-handle');
     handle.tabIndex = 0;
+    handle.setAttribute('role', 'separator');
+    handle.setAttribute('aria-orientation', 'vertical');
+    handle.setAttribute('aria-valuemin', '380');
+    handle.setAttribute('aria-valuemax', '560');
     const notice = el('div', 'notice');
+    notice.setAttribute('role', 'status');
     notice.hidden = true;
     const panel = el('section', 'prism-dock', handle, head, rail, main, notice);
     panel.id = 'prism-panel';
@@ -539,6 +561,8 @@ svg { flex: none; }
 
     const tabInfo = () => [
       ['appearance', tr('外观', 'Look')],
+      ['themes', tr('主题', 'Themes')],
+      ['workspace', tr('工作区', 'Work')],
       ['wallpaper', tr('壁纸', 'Gallery')],
       ['motion', tr('动效', 'Motion')],
       ['mascot', tr('伙伴', 'Pets')],
@@ -559,7 +583,7 @@ svg { flex: none; }
       }
       toastTimer = setTimeout(() => {
         notice.hidden = true;
-      }, actionLabel ? 5000 : 2800);
+      }, actionLabel ? 6000 : 2800);
     }
 
     function dismissConfirm() {
@@ -582,8 +606,10 @@ svg { flex: none; }
       const cfg = getConfig();
       const max = win.innerWidth - 680;
       const w = Math.max(380, Math.min(560, Number(lastWidth || cfg.dockWidth || 424)));
-      const split = open && cfg.keepOpen && max >= 380;
+      const split = open && cfg.enabled && cfg.keepOpen && max >= 380;
       const space = split ? Math.min(max, w) : 0;
+      handle.setAttribute('aria-label', tr('面板宽度', 'Dock width'));
+      handle.setAttribute('aria-valuenow', String(w));
       if (space > 0) {
         doc.documentElement.setAttribute('data-orca-prism-docked', '1');
         doc.documentElement.style.setProperty('--op-dock-space', space + 'px');
@@ -591,7 +617,7 @@ svg { flex: none; }
         doc.documentElement.removeAttribute('data-orca-prism-docked');
         doc.documentElement.style.removeProperty('--op-dock-space');
       }
-      host.style.setProperty('--op-dock-user-width', w + 'px');
+      host.style.setProperty('--op-dock-user-width', (space || w) + 'px');
     }
 
     function requestEngineGallery() {
@@ -620,35 +646,39 @@ svg { flex: none; }
     function showTab(id) {
       const cfg = getConfig();
       const hiddenTabs = Array.isArray(cfg.hiddenTabs) ? cfg.hiddenTabs : [];
-      if (hiddenTabs.includes(id) || confirmNode) return;
+      if (!Object.hasOwn(viewBuilders, id) || hiddenTabs.includes(id) || confirmNode) return;
       activeTab = id;
       render();
+      if (!open) return;
       requestEngineGallery();
       main.scrollTop = 0;
+      rail.querySelector('.is-active')?.focus({ preventScroll: true });
     }
 
-    function appearanceView() {
+    function themesView() {
       const cfg = getConfig();
-      const surf = getEffectiveSurface();
       const auto = cfg.surfacePreset === 'auto';
-      const activeKey = auto
-        ? surf.dark
-          ? surf.palette === 'warm'
-            ? 'warm-dark'
-            : 'obsidian-dark'
-          : surf.lightPreset === 'alabaster'
-            ? 'alabaster-light'
-            : 'crystal-light'
-        : cfg.surfacePreset;
-
+      const activeKey = getEffectiveSurface().preset;
+      let activeName;
       const themeGrid = el('div', 'theme-grid');
-      for (const [key, dark, name] of [
-        ['obsidian-dark', true, tr('黑曜', 'Obsidian')],
-        ['warm-dark', true, tr('暖炭', 'Charcoal')],
-        ['crystal-light', false, tr('冷晶', 'Crystal')],
-        ['alabaster-light', false, tr('暖白', 'Alabaster')],
+      const choose = (key, name) => {
+        if (key === cfg.surfacePreset && cfg.enabled) return;
+        patchConfig({ enabled: true, surfacePreset: key });
+        toast(tr('已切换至', 'Switched to ') + name, tr('撤销', 'Undo'), () => {
+          patchConfig({ surfacePreset: cfg.surfacePreset, enabled: cfg.enabled });
+        });
+      };
+      for (const [key, name, description] of [
+        ['obsidian-dark', tr('深空黑曜', 'Obsidian'), tr('冷黑底色，钴蓝高光', 'Cool black with cobalt')],
+        ['crystal-light', tr('白昼冷晶', 'Crystal'), tr('冰蓝侧栏，冷白画布', 'Ice blue on cool white')],
+        ['warm-dark', tr('暖炭玄岩', 'Charcoal'), tr('暖灰底色，柔和铜橙', 'Amber on charcoal')],
+        ['alabaster-light', tr('暖白画册', 'Alabaster'), tr('象牙纸色，赤陶点缀', 'Terracotta on ivory')],
+        ['titanium-dark', tr('钛晶深蓝', 'Titanium'), tr('靛蓝夜色，清亮青光', 'Cyan on midnight blue')],
+        ['nebula-light', tr('星云钛白', 'Nebula'), tr('淡紫雾面，蓝灰文字', 'Blue ink on soft lilac')],
       ]) {
+        const dark = key.endsWith('-dark');
         const selected = activeKey === key;
+        if (selected) activeName = name;
         const preview = el(
           'div',
           'model',
@@ -657,34 +687,24 @@ svg { flex: none; }
         );
         const label = el('span', 'model-name', icon(dark ? 'moon' : 'sun', 14), name, selected && el('span', 'checked', icon('check', 12)));
         const btn = pressed(
-          button('theme-card', name, () => patchConfig({ enabled: true, surfacePreset: key }), preview, label),
+          button('theme-card', name, () => choose(key, name), preview, label, el('span', 'theme-caption', description)),
           selected,
         );
         btn.dataset.themeKey = key;
         themeGrid.append(btn);
       }
 
-      const extraThemes = el(
-        'div',
-        'wrap',
-        ...[
-          ['titanium-dark', tr('钛金深蓝', 'Titanium')],
-          ['nebula-light', tr('星云钛白', 'Nebula')],
-        ].map(([k, lbl]) => pressed(button('chip', lbl, () => patchConfig({ enabled: true, surfacePreset: k })), activeKey === k)),
-      );
-
       const followLbl = tr('跟随 Orca', 'Follow Orca');
-      const themeSection = el(
-        'section',
-        'themes',
-        heading(
-          tr('配色方案', 'Palette'),
-          el('label', 'mini-switch', followLbl, toggle(followLbl, auto, (on) => patchConfig({ surfacePreset: on ? 'auto' : activeKey }))),
-        ),
+      return [
+        heading(tr('主题画廊', 'Theme gallery'), el('label', 'mini-switch', followLbl,
+          toggle(followLbl, auto, (on) => choose(on ? 'auto' : activeKey, on ? followLbl : activeName)))),
         themeGrid,
-        extraThemes,
-      );
+        note(tr('只切换界面配色，不改写 Orca 的原生主题与终端设置。', 'Changes the interface only. Orca’s saved app and terminal themes stay intact.')),
+      ];
+    }
 
+    function appearanceView() {
+      const cfg = getConfig();
       const titleLbl = tr('沉浸式标题栏', 'Immersive title bar');
       const titleCard = card(
         line(titleLbl, toggle(titleLbl, cfg.immersiveTitle !== false, (v) => patchConfig({ immersiveTitle: v }))),
@@ -712,6 +732,22 @@ svg { flex: none; }
           ),
       );
 
+      return [materialSettings(cfg), titleCard, opticsSettings(cfg)];
+    }
+
+    function workspaceView() {
+      const cfg = getConfig();
+      const reading = card(
+        heading(tr('对话阅读', 'Reading')),
+        line(tr('长代码块折叠按钮', 'Code folding'), toggle(tr('代码折叠', 'Code folding'), cfg.codeFolding !== false, (codeFolding) => patchConfig({ codeFolding }))),
+        note(tr('显示吸顶栏，完成输出的代码满 48 行后可手动折叠。', 'Sticky headers with manual folding for completed blocks of 48 lines or more.')),
+        line(tr('在提问之间跳转', 'Jump between prompts'), toggle(tr('提问导航', 'Prompt navigation'), cfg.turnNavigation !== false, (turnNavigation) => patchConfig({ turnNavigation }))),
+        line(tr('上一条 / 下一条', 'Previous / next'), el('kbd', '', 'Alt + ↑ / ↓')),
+      );
+      const periodic = button('chip', tr('元素周期表', 'Periodic'), () => runAction('periodic'));
+      periodic.disabled = cfg.periodicPickerMode === 'off' || !cfg.enabled;
+      const effort = button('chip', tr('推理水晶轨', 'Effort'), () => runAction('effort'));
+      effort.disabled = !cfg.effortSlider || !cfg.enabled;
       const teleCard = card(
         heading(tr('对话用量与模型控件', 'Usage & Model Controls')),
         line(tr('晶石徽标与底栏遥测条', 'Telemetry strip & badges'), toggle(tr('底栏遥测条', 'Telemetry strip'), cfg.telemetryBar, (v) => patchConfig({ telemetryBar: v, modelBadge: v }))),
@@ -733,12 +769,16 @@ svg { flex: none; }
         el(
           'div',
           'tricks',
-          button('chip', tr('元素周期表', 'Periodic'), () => runAction('periodic')),
-          button('chip', tr('推理水晶轨', 'Effort'), () => runAction('effort')),
+          periodic,
+          effort,
           button('chip', tr('实体试管', 'Vial'), () => runAction('vial')),
         ),
       );
 
+      return [reading, teleCard];
+    }
+
+    function materialSettings(cfg) {
       const swatches = el('div', 'swatches');
       for (const [k, lbl] of [
         ['follow', tr('随主题', 'Theme')],
@@ -756,7 +796,7 @@ svg { flex: none; }
       const tintStrip = el('div', 'tint-strip', el('i'), el('i'), el('i'), el('i'));
       const autoTintOn = cfg.autoTint !== false && cfg.accentTone === 'follow';
 
-      const materialCard = card(
+      return card(
         line(
           el('span', 'tint-label', el('span', 'setting-label', tr('壁纸智能取色', 'Wallpaper colors')), tintStrip),
           toggle(tr('壁纸智能取色', 'Wallpaper colors'), autoTintOn, (on) => patchConfig(on ? { accentTone: 'follow', autoTint: true } : { autoTint: false })),
@@ -793,7 +833,10 @@ svg { flex: none; }
         ),
       );
 
-      const opticsCard = card(
+    }
+
+    function opticsSettings(cfg) {
+      return card(
         line(tr('对话地平线呼吸光晕', 'Horizon glow'), toggle(tr('呼吸光晕', 'Horizon glow'), cfg.convAura, (v) => patchConfig({ convAura: v }))),
         line(tr('输入框棱镜流光', 'Composer prism rim'), toggle(tr('棱镜流光', 'Prism rim'), cfg.prismRim, (v) => patchConfig({ prismRim: v }))),
         slider(
@@ -804,8 +847,6 @@ svg { flex: none; }
         ),
         line(tr('对话矩阵字符波纹', 'Character ripples'), toggle(tr('字符波纹', 'Character ripples'), cfg.convRipple, (v) => patchConfig({ convRipple: v }))),
       );
-
-      return [themeSection, titleCard, teleCard, materialCard, opticsCard];
     }
 
     function wallpaperView() {
@@ -818,7 +859,7 @@ svg { flex: none; }
       const active = wp.scene || wp.file || '';
 
       const updateWp = (patch, persist = true) => {
-        patchConfig({ wallpaper: { ...wp, ...patch } }, { persist });
+        patchConfig({ wallpaper: patch }, { persist });
       };
 
       const sceneMeta = scenesApi?.SCENE_META || [];
@@ -908,6 +949,18 @@ svg { flex: none; }
           isFav,
         );
         tile.append(pickBtn, likeBtn);
+        if (galleryFilter === 'recent') {
+          tile.append(actionBtn('close', tr('从最近移除 ', 'Remove from recent: ') + item.name, () => {
+            updateWp({ recent: recents.filter((k) => k !== item.key) });
+            toast(tr('已从最近移除', 'Removed from recent'), tr('撤销', 'Undo'), () => {
+              const current = getConfig().wallpaper.recent;
+              if (current.includes(item.key)) return;
+              const recent = current.slice();
+              recent.splice(recents.indexOf(item.key), 0, item.key);
+              updateWp({ recent: recent.slice(0, 12) });
+            });
+          }));
+        }
         if (item.media && !item.featured && galleryFilter === 'local') {
           tile.append(
             actionBtn('close', tr('移除 ', 'Remove ') + item.name, () =>
@@ -962,7 +1015,7 @@ svg { flex: none; }
         slider(tr('景深模糊', 'Blur'), Number(wp.blur ?? 3), 24, (v, s) => updateWp({ blur: v }, s), 'px'),
         slider(tr('面板浓度', 'Panels'), Number(wp.panelAlpha ?? 56), 100, (v, s) => updateWp({ panelAlpha: v }, s), '%'),
         slider(tr('气泡浓度', 'Bubbles'), Number(wp.bubbleAlpha ?? 54), 100, (v, s) => updateWp({ bubbleAlpha: v }, s), '%'),
-        slider(tr('对话蒙版', 'Chat mask'), Number(wp.convOverlay ?? 18), 85, (v, s) => updateWp({ convOverlay: v }, s), '%'),
+        slider(tr('对话蒙版', 'Chat mask'), Number(wp.convOverlay ?? 18), 100, (v, s) => updateWp({ convOverlay: v }, s), '%'),
       );
 
       const layoutCard = card(
@@ -1147,7 +1200,7 @@ svg { flex: none; }
         card(
           heading(tr('快捷键', 'Keyboard'), icon('keyboard', 15)),
           line(tr('开关 Prism Dock', 'Toggle dock'), el('kbd', '', 'Alt + Shift + P')),
-          line(tr('切换页签', 'Switch tab'), el('kbd', '', '1 – 5')),
+          line(tr('切换页签', 'Switch tab'), el('kbd', '', '1 – ' + tabInfo().length)),
           line(tr('收起面板', 'Close'), el('kbd', '', 'Esc')),
           line(tr('紧急关闭 Wallpaper Engine', 'Disable Wallpaper Engine'), el('kbd', '', 'Alt + Shift + W')),
         ),
@@ -1166,6 +1219,8 @@ svg { flex: none; }
 
     const viewBuilders = {
       appearance: appearanceView,
+      themes: themesView,
+      workspace: workspaceView,
       wallpaper: wallpaperView,
       motion: motionView,
       mascot: mascotView,
@@ -1194,6 +1249,8 @@ svg { flex: none; }
       const cfg = getConfig();
       const hiddenTabs = Array.isArray(cfg.hiddenTabs) ? cfg.hiddenTabs : [];
       if (hiddenTabs.includes(activeTab)) activeTab = 'system';
+      const focused = shadow.activeElement;
+      const section = [head, rail, main].find((el) => el.contains(focused));
       panel.dataset.activeTab = activeTab;
 
       const tabs = tabInfo();
@@ -1214,6 +1271,8 @@ svg { flex: none; }
         if (hiddenTabs.includes(id)) continue;
         const b = button('rail-btn' + (id === activeTab ? ' is-active' : ''), lbl, () => showTab(id), icon(id, 18), el('span', '', lbl));
         b.dataset.tab = id;
+        b.setAttribute('aria-current', id === activeTab ? 'page' : 'false');
+        b.setAttribute('aria-keyshortcuts', String(idx + 1));
         b.title = `${lbl} · ${idx + 1}` + (id === 'system' ? '' : tr(' · 右键隐藏', ' · Right-click to hide'));
         if (id !== 'system') {
           b.oncontextmenu = (ev) => {
@@ -1237,6 +1296,11 @@ svg { flex: none; }
         if (slot) slot.replaceChildren(weCard);
       }
       main.scrollTop = scrollTop;
+      if (section && !focused.isConnected) {
+        const label = focused.getAttribute('aria-label');
+        const next = label && section.querySelector(`[aria-label="${win.CSS.escape(label)}"]`);
+        (next || panel).focus({ preventScroll: true });
+      }
     }
 
     function setOpen(next) {
@@ -1293,6 +1357,11 @@ svg { flex: none; }
       panel.classList.remove('is-resizing');
       patchConfig({ dockWidth: lastWidth });
     };
+    handle.onkeydown = (ev) => {
+      if (ev.key !== 'ArrowLeft' && ev.key !== 'ArrowRight') return;
+      ev.preventDefault();
+      patchConfig({ dockWidth: Math.max(380, Math.min(560, lastWidth + (ev.key === 'ArrowLeft' ? 10 : -10))) });
+    };
     handle.ondblclick = () => {
       lastWidth = 424;
       patchConfig({ dockWidth: 424 });
@@ -1300,26 +1369,26 @@ svg { flex: none; }
     };
 
     const onKeyDown = (ev) => {
-      if (destroyed) return;
+      if (destroyed || ev.isComposing || ev.defaultPrevented) return;
       if (ev.altKey && ev.shiftKey && !ev.ctrlKey && !ev.metaKey && ev.code === 'KeyP') {
         ev.preventDefault();
         ev.stopPropagation();
         if (!ev.repeat) setOpen(!open);
         return;
       }
-      if (!open || ev.isComposing || ev.altKey || ev.ctrlKey || ev.metaKey) return;
-      const inside = ev.composedPath?.().includes(host);
+      if (!open || ev.altKey || ev.ctrlKey || ev.metaKey || !ev.composedPath().includes(host)) return;
       if (ev.key === 'Escape') {
         ev.preventDefault();
         ev.stopPropagation();
         if (confirmNode) dismissConfirm();
         else setOpen(false);
-      } else if (inside && !confirmNode && /^[1-5]$/.test(ev.key)) {
+      } else if (!confirmNode && /^[1-9]$/.test(ev.key)) {
         const target = ev.composedPath?.()[0];
         if (target?.matches?.('input:not([type="range"]), textarea, select')) return;
         const tab = tabInfo()[Number(ev.key) - 1]?.[0];
-        if (tab) {
+        if (tab && !getConfig().hiddenTabs?.includes(tab)) {
           ev.preventDefault();
+          ev.stopPropagation();
           showTab(tab);
         }
       }
@@ -1352,6 +1421,7 @@ svg { flex: none; }
       toggle: () => setOpen(!open),
       showTab,
       refresh: () => render(),
+      syncTheme: syncHostThemeAttrs,
       notifyError: (reason) => {
         busy = false;
         render();

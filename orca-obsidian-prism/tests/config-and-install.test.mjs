@@ -8,11 +8,19 @@ import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { buildStartupVbsContent } from '../install.mjs';
 import { stopDaemonByPidFile } from '../uninstall.mjs';
-import { summarizeCdpError } from '../src/cdp-client.mjs';
+import { isEligibleOrcaPage, summarizeCdpError } from '../src/cdp-client.mjs';
 import { buildInjectionBundle, DEFAULT_CONFIG, readConfig, saveConfig } from '../src/daemon.mjs';
 import { readLocalConfig } from '../src/local-config.mjs';
 import { CDP_FLAG, findOrcaShortcuts, patchOrcaShortcuts, POWERSHELL_UTF8, restoreOrcaShortcuts } from '../src/shortcuts.mjs';
 
+test('CDP 仅识别 Orca 渲染页，不把标题匹配的网页或任意本地首页当主窗口', () => {
+  const eligible = (url) => isEligibleOrcaPage({ type: 'page', title: 'Orca', webSocketDebuggerUrl: 'ws://127.0.0.1:1234', url });
+  assert.equal(eligible('file:///C:/Apps/Orca/resources/app.asar/out/renderer/index.html#chat'), true);
+  assert.equal(eligible('http://127.0.0.1:5173/space.html'), true);
+  assert.equal(eligible('https://orca.dev/plugins/index.html'), false);
+  assert.equal(eligible('file:///C:/project/index.html'), false);
+  assert.equal(eligible('orca-plugin-frame://example/out/renderer/index.html'), false);
+});
 function tempDir(t) {
   const parent = path.resolve(os.tmpdir());
   const dir = fs.mkdtempSync(path.join(parent, '棱镜安装-'));

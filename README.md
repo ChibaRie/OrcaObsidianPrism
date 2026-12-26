@@ -57,7 +57,7 @@
 
 | 维度 | `Tisu769871669/orca-obsidian-prism` (`v2.7.1`) | `ChibaRie/OrcaObsidianPrism`（本仓库） |
 | :--- | :--- | :--- |
-| **控制面板** | 标题栏轻量悬浮弹窗 | **Shadow DOM Prism Dock** 五分区抽屉（外观 / 壁纸 / 动效 / 伙伴 / 系统），支持图钉固定与工作区自适应避让 |
+| **控制面板** | 标题栏轻量悬浮弹窗 | **Shadow DOM Prism Dock** 七分区抽屉（外观 / 主题 / 工作区 / 壁纸 / 动效 / 伙伴 / 系统），支持图钉固定与工作区自适应避让 |
 | **壁纸与取色** | 无内置壁纸系统 | **壁纸画廊**：内置 `Prism-Spectrum` 动态视频、6 套离线程序化风景、本地图片/视频导入（最多 16 项、缩略图、收藏、最近记录）与 4 阶可读强调色自动取色 |
 | **Wallpaper Engine** | 无 | **Windows 原生集成**：自动扫描本机 Steam 创意工坊（`431960`）与 `projects/myprojects`，支持视频 / 大体积 WebM 流式窗口播放、场景帧采集、独立音轨开关与热重载自动续播 |
 | **对话区壁纸与字符波纹** | 仅纯色底 + 字符波纹 | **壁纸穿透 + 矩阵字符波纹叠层**：穿透 Orca 工作区壳层 `::before` 实色底，透明波纹画布与壁纸柔和叠加并动态融合壁纸主色 |
@@ -112,7 +112,9 @@ flowchart LR
 ## 核心特性一览
 
 ### 1. Prism Dock、壁纸画廊与 Wallpaper Engine
-- **Shadow DOM Prism Dock**：点击标题栏 `Prism` 胶囊呼出，内置**外观 / 壁纸 / 动效 / 伙伴 / 系统**五分区，支持一键总开关、图钉固定与恢复默认外观；所有偏好持久化至 git-ignored 的 `orca-obsidian-prism/user-config.state.json`，模板 [`config.json`](./orca-obsidian-prism/config.json) 保持只读零污染。
+- **Prism Dock**：按 `Alt+Shift+P` 或点击左侧导航栏的棱镜图标（导航栏隐藏时在标题栏）。面板内按 `1–7` 切换外观、主题、工作区、壁纸、动效、伙伴、系统。偏好保存在 `orca-obsidian-prism/user-config.state.json`。
+- **主题画廊**：预览并选择六套配色，切换后可在 6 秒内撤销。「跟随 Orca」恢复原生配色，不改写终端设置。壁纸的「对话蒙版」支持 0–100%，也可以单独移除最近记录并撤销。
+- **工作区**：已完成回复的代码栏可吸顶，满 48 行可手动折叠。点击聊天正文后按 `Alt+↑/↓` 跳转当前分栏内已加载的提问；这两个功能可分别关闭。启用桌宠时，伙伴会随回答进入工作态。
 - **壁纸画廊与智能取色**：内置 `Prism-Spectrum`（12 秒极光流光视频）与 6 套离线程序化风景；支持导入本地图片（≤25MB）与视频（≤50MB），最多保存 16 项并自动缓存缩略图；开启「壁纸智能取色」后自动从当前画面提取 4 阶高可读强调色联动界面与波纹。
 - **Windows Wallpaper Engine 集成**：自动从 Steam 注册表与 `libraryfolders.vdf` 发现本机创意工坊（`431960`）与 `projects/myprojects`，支持按**全部 / 场景 / 视频 / 本地 / 网页**筛选、原视频/大文件 WebM 窗口播放、动态场景帧采集与独立音轨开关。
 - **全界面穿透与波纹叠加**：壁纸透出侧边栏、标题栏（含 Windows 原生 `— ❐ ✕` 按钮区域）与对话画布，并与矩阵字符波纹自然叠层；可通过「底色遮罩 / 对话遮罩 / 景深模糊 / 面板浓度」精细调节阅读对比度。
@@ -169,7 +171,7 @@ npm run install:skin
 # （可选）如果不希望写入开机自启脚本，可传入 --no-startup：
 # node ./install.mjs --no-startup
 
-# 2. 重启 Orca 使本地调试端口生效（也可手动关闭 Orca 后从桌面/任务栏快捷方式重新打开）
+# 2. 保存工作后正常重启 Orca。若窗口最小化到托盘，请从托盘退出，再用已修补的快捷方式启动。
 npm run restart:orca
 ```
 
@@ -205,7 +207,7 @@ https://github.com/ChibaRie/obsidian-prism-themes-orca
 ## 常见问题（FAQ）
 
 <details>
-<summary><strong>1. 安装后看不到右上角 Prism 胶囊或壁纸？</strong></summary>
+<summary><strong>1. 安装后看不到 Prism 入口或壁纸？</strong></summary>
 
 请确认已通过 `npm run restart:orca`（或已修补的桌面/任务栏快捷方式）重启 Orca，使 `--remote-debugging-port=0` 生效；同时确认 `node ./src/daemon.mjs` 守护进程正在运行。
 </details>
@@ -247,7 +249,7 @@ cp ./orca-obsidian-prism/local.config.example.json ./orca-obsidian-prism/local.c
 
 ## 测试与上游同步机制
 
-项目内置 **17 套、140 项零外部依赖单元测试**（覆盖配额解析、CC Pro 显式代理与静态隐私脱敏红线、多池防串池路由、遥测视图模型、新版推理滑块桥接、会话级 KV 防串台与 Plan A 审计、快捷方式无损往返、Compact 顾问、壁纸画廊与波纹叠加契约、Wallpaper Engine、Prism Dock、原生标题栏透明契约与上游 `vendor/` 哈希锁校验）：
+项目内置零外部依赖单元测试，覆盖聊天导航、主题与壁纸、推理滑块、会话遥测、安装及上游 `vendor/` 哈希锁等：
 
 ```bash
 cd orca-obsidian-prism
@@ -287,7 +289,7 @@ node ./scripts/sync-upstream.mjs --check --upstream-dir <上游本地目录>
     ├── assets/spectrum/             # 内置 Prism-Spectrum 动态视频壁纸与封面
     ├── scripts/sync-upstream.mjs    # 上游差异分级与自动门禁同步工具
     ├── src/                         # Orca 适配层、CDP 客户端、壁纸/WE 引擎、Prism Dock 与光学桥接
-    ├── tests/                       # 17 套单元测试与端到端校验脚本
+    ├── tests/                       # 单元测试与端到端校验脚本
     └── vendor/                      # 上游 RMvdesi/obsidian-prism 原始渲染与物理引擎（零改动）
 ```
 

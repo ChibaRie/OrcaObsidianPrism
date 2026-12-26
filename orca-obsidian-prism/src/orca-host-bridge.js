@@ -180,8 +180,8 @@
    * 从 Orca 模型按钮沿 React Fiber 向上提取完整会话选项接口与上下文遥测
    */
   function readOrcaFiberState(anchorBtn) {
-    const btn = anchorBtn && anchorBtn.isConnected ? anchorBtn : findVisibleModelButton(document);
-    if (!btn) return null;
+    const btn = anchorBtn || findVisibleModelButton(document);
+    if (!btn?.isConnected) return null;
     let fiber = getReactFiber(btn);
     if (!fiber) return null;
 
@@ -405,7 +405,14 @@
    * 通过 Orca 原生 sessionOptionsSurface 原子切换模型与/或推理强度
    */
   async function commitOrcaOption(state, modelValue, effortValue) {
-    const st = state || readOrcaFiberState();
+    // A menu can outlive the tab or model that created it. Never carry its choices
+    // into another session, even if React reuses the button element.
+    const current = () => {
+      const live = state?.btn ? readOrcaFiberState(state.btn) : state || readOrcaFiberState();
+      if (!live || (state?.sessionId && state.sessionId !== live.sessionId) || (state?.tabId && state.tabId !== live.tabId)) return null;
+      return live;
+    };
+    let st = current();
     if (!st) return false;
     let changed = false;
 
@@ -425,7 +432,11 @@
     try {
       const curModel = st.modelOption?.kind?.currentValue || '';
       if (modelValue && modelValue !== curModel) {
-        changed = (await setSingle(st.modelOption, st.modelOption?.id || 'model', modelValue)) || changed;
+        if (!st.modelOption?.kind?.choices?.some((c) => String(c.value) === modelValue)) return false;
+        changed = await setSingle(st.modelOption, st.modelOption.id || 'model', modelValue);
+        if (!changed || !effortValue) return changed;
+        st = current();
+        if (st?.modelOption?.kind?.currentValue !== modelValue) return changed;
       }
       if (effortValue && st.effortOption) {
         const curEff = st.effortOption?.kind?.currentValue || '';
@@ -436,7 +447,7 @@
             normalizeEffortKey(c.value) === normalizeEffortKey(effortValue) ||
             normalizeEffortKey(c.label) === normalizeEffortKey(effortValue)
         );
-        const targetVal = matched ? matched.value : effortValue;
+        const targetVal = matched?.value;
         if (targetVal && targetVal !== curEff) {
           changed = (await setSingle(st.effortOption, st.effortOption?.id || 'effort', targetVal)) || changed;
         }
@@ -620,13 +631,13 @@
   /**
    * 标记 Orca 可见模型按钮供上游周期表识别，并在关闭时彻底清除标记
    */
-  function markVisibleModelButtons(enabled) {
+  function markVisibleModelButtons(enabled, scope = document) {
     const allMarked = document.querySelectorAll(`[${TRIGGER_MARK_ATTR}]`);
     if (!enabled) {
       for (const el of allMarked) el.removeAttribute(TRIGGER_MARK_ATTR);
       return null;
     }
-    const visibleBtn = findVisibleModelButton(document);
+    const visibleBtn = findVisibleModelButton(scope);
     for (const el of allMarked) {
       if (el !== visibleBtn) el.removeAttribute(TRIGGER_MARK_ATTR);
     }
@@ -639,7 +650,8 @@
   /**
    * 创建 2D / 3D 元素周期表统一桥接控制器
    */
-  function createPeriodicPickerBridge({ getConfig, onModeSwitch, onOpenStateChange } = {}) {
+  function createPeriodicPickerBridge({ getConfig, getComposer, onModeSwitch, onOpenStateChange } = {}) {
+    const scope = () => getComposer?.() || document;
     let instance = null;
     let activeMode = 'off';
     let lastOpen = false;
@@ -814,7 +826,7 @@
         return null;
       }
 
-      markVisibleModelButtons(true);
+      markVisibleModelButtons(true, scope());
       const factory =
         mode === 'keyboard3d'
           ? G.__agPrismPeriodicPickerFactory
@@ -851,12 +863,13 @@
         instance.syncBadges?.();
         return instance;
       }
-      mountMode(normalized);
-      if (wasOpen && instance && normalized !== 'off') {
+      const anchor = wasOpen && findVisibleModelButton(scope());
+      const mounted = mountMode(normalized);
+      if (anchor && mounted) {
         setTimeout(() => {
+          if (mounted !== instance || !anchor.isConnected || !scope().contains(anchor)) return;
           try {
-            const btn = findVisibleModelButton(document);
-            instance?.open?.(btn);
+            mounted.open?.(anchor);
             syncOpenState();
           } catch {}
         }, 40);
@@ -868,10 +881,11 @@
       setMode,
       open(anchorBtn) {
         const cfg = typeof getConfig === 'function' ? getConfig() : null;
-        if (!cfg?.enabled) return false;
+        if (!cfg?.enabled || cfg.periodicPickerMode === 'off') return false;
+        const btn = anchorBtn || findVisibleModelButton(scope());
+        if (!btn?.isConnected) return false;
         const wantMode = cfg.periodicPickerMode === 'keyboard3d' ? 'keyboard3d' : 'standard';
         if (!instance || activeMode === 'off') mountMode(wantMode);
-        const btn = anchorBtn || findVisibleModelButton(document);
         const ok = Boolean(instance?.open?.(btn));
         setTimeout(syncOpenState, 30);
         return ok;
@@ -896,7 +910,7 @@
           mountMode(wantMode);
           return;
         }
-        markVisibleModelButtons(true);
+        markVisibleModelButtons(true, scope());
         try {
           instance.syncBadges?.();
         } catch {}

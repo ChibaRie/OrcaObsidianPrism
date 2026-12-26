@@ -125,7 +125,7 @@ export function normalizeWallpaperConfig(raw) {
     blur: clampInt(src.blur, 0, 24, def.blur),
     panelAlpha: clampInt(src.panelAlpha, 0, 100, def.panelAlpha),
     bubbleAlpha: clampInt(src.bubbleAlpha, 0, 100, def.bubbleAlpha),
-    convOverlay: clampInt(src.convOverlay, 0, 85, def.convOverlay),
+    convOverlay: clampInt(src.convOverlay, 0, 100, def.convOverlay),
     fit: pickEnum(src.fit, WALLPAPER_FITS, def.fit),
     position: pickEnum(src.position, WALLPAPER_POSITIONS, def.position),
     pauseOnBlur: typeof src.pauseOnBlur === 'boolean' ? src.pauseOnBlur : def.pauseOnBlur,

@@ -55,29 +55,14 @@ export function readOrcaCdpPort() {
  */
 export function isEligibleOrcaPage(target) {
   if (!target || target.type !== 'page' || !target.webSocketDebuggerUrl) return false;
-  const url = String(target.url || '').trim();
-  const title = String(target.title || '').trim();
-  if (!url) return false;
-  const low = url.toLowerCase();
-  if (
-    low.startsWith('devtools://') ||
-    low.startsWith('data:') ||
-    low.startsWith('about:') ||
-    low.startsWith('chrome:') ||
-    low.startsWith('chrome-extension:') ||
-    low.startsWith('orca-plugin-frame:') ||
-    low.startsWith('blob:')
-  ) {
-    return false;
+  let url;
+  try { url = new URL(target.url); } catch { return false; }
+  if (url.protocol === 'file:') {
+    return !url.hostname && /\/out\/renderer\/(?:index|space|popout)\.html$/i.test(url.pathname);
   }
-  // Orca 主窗口通常以 file://.../out/renderer/index.html 或 http://127.0.0.1 加载
-  if (low.includes('index.html') || low.includes('space.html') || low.includes('popout.html')) {
-    return true;
-  }
-  if (/\borca\b/i.test(title) || low.includes('/renderer/')) {
-    return true;
-  }
-  return false;
+  // Development renderer only. Neither an Orca-looking title nor an arbitrary index.html is sufficient.
+  return url.protocol === 'http:' && ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname)
+    && /^\/(?:index\.html|space\.html|popout\.html)?$/.test(url.pathname) && /\borca\b/i.test(target.title);
 }
 
 /**

@@ -51,7 +51,9 @@ test('壁纸配置归一化：防路径穿越、限制媒体 MIME 与数值范�
   assert.equal(normalized.blur, 0);
   assert.equal(normalized.panelAlpha, 100);
   assert.equal(normalized.bubbleAlpha, 45);
-  assert.equal(normalized.convOverlay, 85);
+  assert.equal(normalized.convOverlay, 95);
+  assert.equal(normalizeWallpaperConfig({ convOverlay: 101 }).convOverlay, 100);
+  assert.equal(normalizeWallpaperConfig({ convOverlay: 0 }).convOverlay, 0);
   assert.equal(normalized.fit, 'cover');
   assert.equal(normalized.position, 'center');
   assert.deepEqual(normalized.favorites, ['aurora', SPECTRUM.file]);

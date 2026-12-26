@@ -12,7 +12,7 @@
 (function (G) {
   'use strict';
 
-  const VERSION = '2.0.0';
+  const VERSION = G.__orcaPrismVersion;
   const STYLE_ID = 'orca-obsidian-prism-style';
   const MASCOT_STAGE_ID = 'orca-prism-mascot-stage';
   const CTRL_ROOT_ID = 'orca-prism-ctrl-root';
@@ -43,6 +43,8 @@
     convAura: true,
     convRipple: false,
     streamChoreography: true,
+    codeFolding: true,
+    turnNavigation: true,
     prismRim: true,
     glassSurface: true,
     smoothCaret: true,
@@ -404,51 +406,38 @@
     return Boolean(themeInfo.dark);
   }
 
+  const nativePresets = {
+    '#0e0e11': 'obsidian-dark', '#141413': 'warm-dark', '#0b0d14': 'titanium-dark',
+    '#f4f7fb': 'crystal-light', '#f6f4ee': 'alabaster-light', '#f6f7fb': 'nebula-light',
+  };
+
   function detectOrcaThemeInfo() {
-    let dark = true;
-    let warm = false;
-    try {
-      const cls = `${html.className || ''} ${doc.body?.className || ''}`;
-      const cs = getComputedStyle(html);
-      const bgVal = cs.getPropertyValue('--background').trim() || getComputedStyle(doc.body).backgroundColor;
-      const probe = doc.createElement('span');
-      probe.style.color = bgVal || '#0e0e11';
-      probe.style.display = 'none';
-      doc.body.appendChild(probe);
-      const rgb = parseRgb(getComputedStyle(probe).color);
-      probe.remove();
-
-      if (rgb) {
-        const lum = (0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2]) / 255;
-        dark = lum < 0.5;
-      } else if (/\blight\b/i.test(cls) && !/\bdark\b/i.test(cls)) {
-        dark = false;
-      }
-
-      const primary = cs.getPropertyValue('--primary').trim().toLowerCase();
-      if (primary.includes('d97757') || primary.includes('c25934') || primary.includes('217, 119, 87')) {
-        warm = true;
-      }
-    } catch {}
-    return { dark, warm };
+    // Read the host's inline value, not the currently previewed CSS override. Never
+    // insert a color probe into the transcript observer's subtree on every timer tick.
+    const cs = getComputedStyle(html);
+    const bg = (html.style.getPropertyValue('--background') ||
+      (!html.hasAttribute('data-orca-prism-surface') && cs.getPropertyValue('--background')) || '').trim().toLowerCase();
+    let preset = nativePresets[bg];
+    if (!preset) {
+      const rgb = parseRgb(bg) || parseRgb(getComputedStyle(doc.body).backgroundColor);
+      const dark = html.classList.contains('dark') || (!html.classList.contains('light') &&
+        (!rgb || 0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2] < 128));
+      const warm = /d97757|c25934|217, 119, 87/i.test(cs.getPropertyValue('--primary'));
+      preset = dark ? (warm ? 'warm-dark' : 'obsidian-dark') : (warm ? 'alabaster-light' : 'crystal-light');
+    }
+    return { preset, dark: preset.endsWith('-dark') };
   }
 
   let themeInfo = detectOrcaThemeInfo();
 
   function resolveEffectiveSurface() {
-    themeInfo = detectOrcaThemeInfo();
-    const p = config.surfacePreset || 'auto';
-    if (p === 'obsidian-dark') return { dark: true, palette: 'obsidian', lightPreset: 'crystal', surface: 'obsidian-dark' };
-    if (p === 'warm-dark') return { dark: true, palette: 'warm', lightPreset: 'crystal', surface: 'warm-dark' };
-    if (p === 'titanium-dark') return { dark: true, palette: 'obsidian', lightPreset: 'crystal', surface: 'titanium-dark' };
-    if (p === 'crystal-light') return { dark: false, palette: 'obsidian', lightPreset: 'crystal', surface: 'crystal-light' };
-    if (p === 'alabaster-light') return { dark: false, palette: 'warm', lightPreset: 'alabaster', surface: 'alabaster-light' };
-    if (p === 'nebula-light') return { dark: false, palette: 'obsidian', lightPreset: 'crystal', surface: 'nebula-light' };
+    const p = config.surfacePreset;
+    const surface = p && Object.values(nativePresets).includes(p) ? p : 'auto';
+    const preset = surface === 'auto' ? themeInfo.preset : surface;
     return {
-      dark: themeInfo.dark,
-      palette: themeInfo.warm ? 'warm' : 'obsidian',
-      lightPreset: themeInfo.warm ? 'alabaster' : 'crystal',
-      surface: 'auto',
+      surface, preset, dark: preset.endsWith('-dark'),
+      palette: preset === 'warm-dark' || preset === 'alabaster-light' ? 'warm' : 'obsidian',
+      lightPreset: preset === 'alabaster-light' ? 'alabaster' : 'crystal',
     };
   }
 
@@ -467,7 +456,8 @@
       html.setAttribute('data-ag-cs-corners', config.cornerStyle || 'balanced');
       html.setAttribute('data-ag-cs-motion', config.motionLevel || 'ultra');
       html.setAttribute('data-ag-cs-ambient', String(config.ambientIntensity ?? 1));
-      html.setAttribute('data-ag-cs-lang', 'zh-CN');
+      html.setAttribute('data-ag-cs-lang', config.language === 'en' || (config.language === 'auto' && /^en/i.test(navigator.language)) ? 'en' : 'zh-CN');
+      html.setAttribute('data-orca-prism-preset', effectiveSurface.preset);
       html.setAttribute('data-orca-prism-glass', config.glassSurface ? '1' : '0');
       if (config.immersiveTitle !== false) {
         const ts = ['clear', 'mist', 'veil'].includes(config.titleStyle) ? config.titleStyle : 'veil';
@@ -512,6 +502,7 @@
         'data-orca-prism',
         'data-orca-prism-glass',
         'data-orca-prism-surface',
+        'data-orca-prism-preset',
         'data-orca-prism-popup-open',
         'data-orca-prism-wallpaper',
         'data-orca-prism-wp-tint',
@@ -614,7 +605,9 @@
     for (const card of nativeCards) {
       if (isInsideExcludedZone(card) || !isElVisible(card)) continue;
       const r = card.getBoundingClientRect();
-      if (r.width < 260 || r.height < 52 || r.left < 220) continue;
+      if (r.width < 260 || r.height < 52) continue;
+      // 隐藏项目栏后首个原生聊天窗格可以从左边缘开始。只有缺少明确宿主时才按侧栏宽度排除。
+      if (r.left < 220 && !card.closest('.native-chat-appearance')) continue;
       marked.add(card);
       visibleList.push(card);
       card.setAttribute('data-orca-prism-composer', '1');
@@ -1450,7 +1443,8 @@
             enabled: Boolean(config.enabled) && Boolean(config.telemetryBar),
             usedTokens,
             maxTokens,
-            kvCacheRate: typeof cacheHitPct === 'number' ? cacheHitPct : undefined,
+            // 上游 OLED 把 [0, 1] 视为比例；统一传比例，避免 1% 被放大到 100%。
+            kvCacheRate: Number.isFinite(cacheHitPct) ? cacheHitPct / 100 : undefined,
             tps: typeof speed.tps === 'number' ? speed.tps : undefined,
           }
         : { enabled: false };
@@ -1462,6 +1456,9 @@
       agent: agentName,
       provider: liveProviderKey,
       isWorking: isWorkingNow,
+      hostWorking: Boolean(fiberState?.isWorking || streamMeta?.activeMode === 'protocol'),
+      domTurnActive: streamMeta?.activeMode === 'dom-observer',
+      streamTier: /^(?:x?high|max)$/i.test(fiberState?.effortOption?.kind?.currentValue) || /orchestrator/i.test(modelRaw) ? 3 : 2,
       activePoolId,
       activePool,
       activePoolExists,
@@ -2055,8 +2052,9 @@
         const act = compactBtn.getAttribute('data-compact-act');
         const targetComposer = getVialComposer();
         if (act === 'fill') {
-          const outcome = fillOrCopyCompactCommand(targetComposer);
-          showCompactFillFeedback(compactBtn, outcome.toast || '已填入 /compact');
+          fillOrCopyCompactCommand(targetComposer).then((outcome) => {
+            if (compactBtn.isConnected) showCompactFillFeedback(compactBtn, outcome.toast || '已填入 /compact');
+          });
         } else if (act === 'snooze') {
           const live = collectLiveTelemetry(targetComposer, { isPrimary: targetComposer === currentComposerEl });
           if (compactSnoozeStore && live.compactAdvice?.thresholds) {
@@ -2135,34 +2133,19 @@
   }
 
   /**
-   * 复制文本到剪贴板（支持非聚焦环境回退，绝不干扰页面焦点）
+   * 只在系统确认写入后显示成功，失败时不选中或覆盖用户草稿。
    */
-  function copyTextSafely(text) {
+  async function copyCompactCommand(text) {
     try {
-      if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
-        navigator.clipboard.writeText(text).catch(() => {});
-        return true;
-      }
-    } catch {}
-    try {
-      const ta = doc.createElement('textarea');
-      ta.value = text;
-      ta.setAttribute('readonly', '1');
-      ta.style.cssText = 'position:fixed;left:-9999px;top:-9999px;opacity:0;';
-      doc.body.appendChild(ta);
-      ta.select();
-      doc.execCommand('copy');
-      ta.remove();
-      return true;
+      await navigator.clipboard.writeText(text);
+      return { action: 'copy', text, toast: '已复制 /compact' };
     } catch {
-      return false;
+      return { action: 'copy-failed', text, toast: '无法复制，请手动输入 /compact' };
     }
   }
 
-  /**
-   * 将 /compact 安全填入当前可见会话输入框（绝不自动按回车发送；若存在草稿则仅复制不覆盖）
-   */
-  function fillOrCopyCompactCommand(composerEl) {
+  /** 将 /compact 填入空白输入框；有草稿时仅复制，绝不发送。 */
+  async function fillOrCopyCompactCommand(composerEl) {
     const card = (composerEl && composerEl.isConnected ? composerEl : null) || hostBridge()?.findVisibleComposerCard?.(doc);
     const editor = card?.querySelector?.('[data-lexical-editor="true"], [contenteditable="true"], textarea') || null;
     const isTextarea = editor && editor.tagName === 'TEXTAREA';
@@ -2173,8 +2156,7 @@
       : { action: existingText.trim() ? 'copy' : 'insert', text: '/compact', toast: existingText.trim() ? '已复制 /compact' : '已填入 /compact' };
 
     if (!editor || decision.action === 'copy') {
-      copyTextSafely(decision.text);
-      return { ...decision, action: 'copy', toast: '已复制 /compact' };
+      return copyCompactCommand(decision.text);
     }
 
     if (decision.action === 'focus-only') {
@@ -2209,8 +2191,7 @@
       }
       return decision;
     } catch {
-      copyTextSafely(decision.text);
-      return { action: 'copy', text: decision.text, toast: '已复制 /compact' };
+      return copyCompactCommand(decision.text);
     }
   }
 
@@ -3243,6 +3224,8 @@
   // 7. GPU Canvas 棱镜流光边框、弹簧动效与丝滑光标
   // --------------------------------------------------------------------------
   let mascotStage = null;
+  let mascotStreaming = false;
+  let mascotStreamTier = 2;
   let rimController = null;
   let rimPointerHandler = null;
   let caretController = null;
@@ -3412,6 +3395,8 @@
       mascotStage = rig.mountDualMascotStage(mascotHostEl, {
         mascot: config.mascot,
         camp: 'split',
+        streaming: mascotStreaming,
+        streamTier: mascotStreamTier,
         reducedMotion: config.motionLevel === 'off',
       });
       if (mascotStage && config.habitatMode && config.habitatMode !== 'auto') {
@@ -3666,9 +3651,9 @@
     }
   }
 
-  function detectAgentRunningByDom(fiberRunning) {
-    if (fiberRunning) return true;
-    const candidates = doc.querySelectorAll(
+  function detectAgentRunningByDom(pane) {
+    if (!pane) return false;
+    const candidates = pane.querySelectorAll(
       'button[aria-label*="Stop" i], button[aria-label*="停止"], button[title*="Stop" i], button[title*="停止"], [data-state="streaming"], [data-streaming="true"]'
     );
     for (const el of candidates) {
@@ -3784,7 +3769,7 @@
         if (destroyed || !config.enabled || !streamTracker || !activeSessionKeyForPlanB) return;
         const thinkingOrTool = planBDirtyThinkingOrTool;
         planBDirtyThinkingOrTool = false;
-        const running = detectAgentRunningByDom(false);
+        const running = detectAgentRunningByDom(pane);
         const visibleTextLen = measureVisibleTranscriptLen(pane, currentComposerEl);
         streamTracker.ingestDomMutation(activeSessionKeyForPlanB, {
           running,
@@ -3822,11 +3807,18 @@
   });
 
   function updateAgentRunningAndTps(liveData) {
-    const running = detectAgentRunningByDom(Boolean(liveData?.isWorking));
     const pane = currentComposerEl?.closest?.('.native-chat-appearance') || hostBridge()?.findVisibleChatPane?.(doc) || null;
+    // DOM 观察器自己的未结束轮次不能用来反证“停止按钮已经消失”。
+    const running = liveData?.hostWorking || detectAgentRunningByDom(pane);
     if (config.enabled && !destroyed) {
+      const tier = liveData?.streamTier || 2;
+      if (mascotStreaming !== running || mascotStreamTier !== tier) {
+        mascotStreaming = running;
+        mascotStreamTier = tier;
+        mascotStage?.setState({ streaming: running, streamTier: tier });
+      }
       syncPlanBObserver(pane, liveData?.sessionKey || '');
-      if (streamTracker && liveData?.sessionKey && !running) {
+      if (liveData?.domTurnActive && !running) {
         // 停止瞬间触发一次方案 B 兜底收尾，防止停止按钮位于观察容器外部导致轮次未封口
         streamTracker.ingestDomMutation(liveData.sessionKey, {
           running: false,
@@ -3853,6 +3845,7 @@
   let wallpaperColorSampler = null;
   let liquidGlassController = null;
   let prismDock = null;
+  let workbench = null;
   let wallpaperThumbs = G.__orcaPrismWallpaperThumbs && typeof G.__orcaPrismWallpaperThumbs === 'object'
     ? { ...G.__orcaPrismWallpaperThumbs }
     : {};
@@ -4079,6 +4072,7 @@
     syncWallpaperAndColor();
     liquidGlassController?.apply?.(currentComposerEl, config);
     syncControlPanelInputs();
+    workbench?.refresh();
     prismDock?.refresh?.();
     positionControlPill();
     if (persist !== false) persistConfig();
@@ -4335,7 +4329,7 @@
         periodicBridge?.open?.();
       } else if (act === 'effort') {
         panel.setAttribute('data-open', '0');
-        effortBridge?.openPopover?.(hostBridge()?.findVisibleModelButton?.(doc) || fab);
+        effortBridge?.openPopover?.();
       } else if (act === 'vial') {
         panel.setAttribute('data-open', '0');
         openVialPopover(doc.querySelector('.op-ctx-trigger') || doc.querySelector('.op-telemetry-strip') || fab, 'ctx');
@@ -4379,18 +4373,23 @@
         getWallpaperRuntime: () => wallpaperRuntime,
         isWallpaperTinted: () => Boolean(wallpaperColorSampler?.colors),
         patchConfig: (patch, opts = {}) => {
+          // Range input previews keep the control (and pointer capture) alive. Only
+          // change commits the value and refreshes the rest of the UI.
+          if (opts.persist === false) {
+            if (patch.wallpaper) wallpaperRuntime?.apply({ ...config, wallpaper: { ...config.wallpaper, ...patch.wallpaper } });
+            if (patch.glassStrength != null) liquidGlassController?.apply(currentComposerEl, { ...config, ...patch });
+            if (patch.ambientIntensity != null) html.style.setProperty('--op-ambient-mul', String(patch.ambientIntensity));
+            return;
+          }
           const prevMascot = config.mascot;
           const prevEnabled = config.enabled;
           const prevMotion = config.motionLevel;
           const prevHabitat = config.habitatMode;
-          const nextWallpaper =
-            patch && typeof patch.wallpaper === 'object'
-              ? { ...DEFAULT_CONFIG.wallpaper, ...(config.wallpaper || {}), ...patch.wallpaper }
-              : { ...DEFAULT_CONFIG.wallpaper, ...(config.wallpaper || {}) };
-          config = { ...DEFAULT_CONFIG, ...config, ...(patch || {}), wallpaper: nextWallpaper };
+          const wallpaper = patch.wallpaper ? { ...config.wallpaper, ...patch.wallpaper } : config.wallpaper;
+          config = { ...config, ...patch, wallpaper };
           const needMascotRebuild =
             config.mascot !== prevMascot || config.enabled !== prevEnabled || config.motionLevel !== prevMotion;
-          applyAllChanges({ rebuildMascot: needMascotRebuild, persist: opts.persist !== false });
+          applyAllChanges({ rebuildMascot: needMascotRebuild });
           if (config.enabled && !needMascotRebuild && config.habitatMode !== prevHabitat && mascotStage?.setHabitatPreview) {
             mascotStage.setHabitatPreview(config.habitatMode || 'auto');
           }
@@ -4414,7 +4413,7 @@
               enabled: false,
             },
           };
-          win.__orcaPrismEnginePanel?.disable?.();
+          G.__orcaPrismEnginePanel?.disable?.();
           applyAllChanges({ rebuildMascot: true, persist: true });
         },
         sendHost: sendHostCall,
@@ -4424,7 +4423,7 @@
             periodicBridge?.open?.();
           } else if (act === 'effort') {
             prismDock?.setOpen?.(false);
-            effortBridge?.openPopover?.(hostBridge()?.findVisibleModelButton?.(doc) || fab);
+            effortBridge?.openPopover?.();
           } else if (act === 'vial') {
             prismDock?.setOpen?.(false);
             openVialPopover(doc.querySelector('.op-ctx-trigger') || doc.querySelector('.op-telemetry-strip') || fab, 'ctx');
@@ -4449,7 +4448,7 @@
       prismDock = dockApi;
       const onWpErr = (reason) => dockApi.notifyError?.(reason);
       wallpaperErrorListeners.add(onWpErr);
-      G.__orcaPrismOnDockThemeRefresh = () => dockApi.refresh?.();
+      G.__orcaPrismOnDockThemeRefresh = () => dockApi.syncTheme();
       cleanups.push(() => {
         wallpaperErrorListeners.delete(onWpErr);
         delete G.__orcaPrismOnDockThemeRefresh;
@@ -4519,6 +4518,8 @@
   // --------------------------------------------------------------------------
   mountStyleSheet();
   syncRootAttributes();
+  workbench = G.__orcaPrismWorkbench?.mount({ doc, win: window, getConfig: () => config });
+  cleanups.push(() => workbench?.destroy());
 
   if (G.__orcaPrismWallpaperColor?.createWallpaperColorSampler) {
     wallpaperColorSampler = G.__orcaPrismWallpaperColor.createWallpaperColorSampler({
@@ -4595,6 +4596,7 @@
   if (hostBridge()?.createPeriodicPickerBridge) {
     periodicBridge = hostBridge().createPeriodicPickerBridge({
       getConfig: () => config,
+      getComposer: () => currentComposerEl,
       onModeSwitch: (nextMode, opts) => {
         config.periodicPickerMode = nextMode;
         applyAllChanges({ periodicReopen: Boolean(opts?.reopen) });
@@ -4721,11 +4723,12 @@
     if (destroyed) return;
     if (hasPendingConfigPersist) flushPendingConfig();
     if (doc.hidden) return;
-    const prevDark = themeInfo.dark;
-    const prevWarm = themeInfo.warm;
     const nextInfo = detectOrcaThemeInfo();
-    if (nextInfo.dark !== prevDark || nextInfo.warm !== prevWarm) {
+    if (nextInfo.preset !== themeInfo.preset) {
+      themeInfo = nextInfo;
       syncRootAttributes();
+      prismDock?.refresh();
+      syncWallpaperAndColor();
       if (config.enabled) {
         opticsBridge?.refresh?.();
         rimController?.rescanNow?.();
@@ -4904,9 +4907,7 @@
     if (destroyed || !nextThumbs || typeof nextThumbs !== 'object') return;
     wallpaperThumbs = { ...nextThumbs };
     G.__orcaPrismWallpaperThumbs = wallpaperThumbs;
-    try {
-      G.__orcaPrismOnDockThemeRefresh?.();
-    } catch {}
+    prismDock?.refresh();
   };
 
   G.__orcaPrismWallpaperError = (reason) => {
@@ -5163,6 +5164,7 @@
       'data-orca-prism',
       'data-orca-prism-glass',
       'data-orca-prism-surface',
+      'data-orca-prism-preset',
       'data-orca-prism-popup-open',
       'data-orca-prism-wallpaper',
       'data-orca-prism-wp-tint',
@@ -5202,6 +5204,7 @@
     delete G.__orcaPrismApplyWallpaperMedia;
     delete G.__orcaPrismApplyWallpaperChunks;
     delete G.__orcaPrismUpdateWallpaperThumbs;
+    delete G.__orcaPrismResampleWallpaperColor;
     delete G.__orcaPrismWallpaperError;
     delete G.__orcaPrismDebug;
     delete G.__orcaPrismTeardown;

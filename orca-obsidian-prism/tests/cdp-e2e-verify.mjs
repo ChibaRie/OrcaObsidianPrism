@@ -1190,11 +1190,11 @@ async function checkFull(client, snapshot, { cachedOnly = false } = {}) {
     await screenshot(client, '15-compact-urgent.png');
 
     // 验证「填入 /compact」按钮：不自动发送；若原本输入框为空则写入 /compact 后无痕还原，若有草稿则走复制保护不覆盖
-    const fillCheck = await page(client, () => {
+    const fillCheck = await page(client, async () => {
       const card = window.__orcaPrismHostBridge?.findVisibleComposerCard?.(document);
       const editor = card?.querySelector?.('[data-lexical-editor="true"], [contenteditable="true"], textarea');
       const beforeText = editor ? (editor.tagName === 'TEXTAREA' ? editor.value : editor.textContent || '').trim() : '';
-      const outcome = window.__orcaPrismDebug?.triggerCompactFill?.();
+      const outcome = await window.__orcaPrismDebug?.triggerCompactFill?.();
       const afterText = editor ? (editor.tagName === 'TEXTAREA' ? editor.value : editor.textContent || '').trim() : '';
       // 若本次测试为空输入框填入了 /compact，立即无痕清空，避免影响主人输入
       if (!beforeText && editor && afterText === '/compact') {
@@ -1213,7 +1213,14 @@ async function checkFull(client, snapshot, { cachedOnly = false } = {}) {
       assert.equal(fillCheck.outcome?.action, 'insert', '空输入框应触发安全填入 /compact');
       assert.equal(fillCheck.afterText, '/compact', '点击填入 /compact 后输入框内容未更新且应不自动发送');
     } else {
-      assert.equal(fillCheck.outcome?.action, 'copy', '存在未发送草稿时应改为复制 /compact');
+      if (fillCheck.beforeText.replace(/\u200B/g, '').trim() === '/compact') {
+        assert.equal(fillCheck.outcome?.action, 'focus-only');
+      } else if (fillCheck.outcome?.action === 'copy-failed') {
+        assert.match(fillCheck.outcome.toast, /无法复制/);
+      } else {
+        assert.equal(fillCheck.outcome?.action, 'copy');
+        assert.equal(fillCheck.outcome?.text, '/compact');
+      }
       assert.equal(fillCheck.afterText, fillCheck.beforeText, '草稿保护失效：覆盖了已有输入');
     }
 

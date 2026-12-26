@@ -57,7 +57,7 @@ Building directly upon [`Tisu769871669/orca-obsidian-prism`](https://github.com/
 
 | Area | `Tisu769871669/orca-obsidian-prism` (`v2.7.1`) | `ChibaRie/OrcaObsidianPrism` (This Repository) |
 | :--- | :--- | :--- |
-| **Control Center** | Compact floating popover | **Shadow DOM Prism Dock** 5-tab side drawer (Appearance / Wallpaper / Motion / Companions / System) with pin-to-dock workspace reflow |
+| **Control Center** | Compact floating popover | **Shadow DOM Prism Dock** with seven tabs and pin-to-dock workspace reflow |
 | **Wallpaper & Accent** | No wallpaper studio | **Wallpaper Studio**: bundled `Prism-Spectrum` live video, 6 offline procedural landscapes, local image/video import (up to 16 items, thumbnails, favorites, recents), and automatic 4-step readable accent sampling |
 | **Wallpaper Engine** | Not included | **Windows Native Integration**: auto-discovers Steam Workshop (`431960`) and `projects/myprojects`, supports native video / large-WebM windowed streaming, scene frame capture, independent audio toggle, and automatic hot-reload re-attach |
 | **Chat Wallpaper + Ripples** | Solid background + ripples | **Wallpaper Transparency + Matrix Ripple Compositing**: clears Orca's opaque workspace shell `::before` backing so transparent ripples float harmoniously over live wallpapers with dynamic accent tinting |
@@ -110,7 +110,9 @@ flowchart LR
 ## Key Features
 
 ### 1. Prism Dock, Wallpaper Studio & Wallpaper Engine
-- **Shadow DOM Prism Dock**: Click the titlebar `Prism` pill to open the isolated 5-tab drawer (**Appearance / Wallpaper / Motion / Companions / System**) with master switch, pin-to-dock mode, and instant reset. User settings persist to git-ignored `orca-obsidian-prism/user-config.state.json`, keeping [`config.json`](./orca-obsidian-prism/config.json) pristine.
+- **Prism Dock**: Press `Alt+Shift+P` or click the prism in the left rail (title bar if the rail is hidden). Press `1–7` inside the dock for Look, Themes, Work, Gallery, Motion, Pets, or System. Preferences are saved in `orca-obsidian-prism/user-config.state.json`.
+- **Themes**: Preview six palettes and undo a switch within six seconds. Follow Orca restores the native colors without changing terminal preferences. Gallery supports a 0–100% chat mask and undoable removal from Recent.
+- **Work**: Sticky code headers with manual folding for completed blocks of 48+ lines. Click the conversation and press `Alt+Up/Down` to navigate loaded prompts in that pane. Toggle these features independently. Enabled pets react to streaming replies.
 - **Wallpaper Studio & Smart Accent Sampling**: Includes bundled `Prism-Spectrum` video wallpaper, 6 offline procedural landscapes, local media imports (images up to 25 MB, videos up to 50 MB, library cap 16 with thumbnail cache, favorites, and recents), and automatic 4-step readable accent color extraction.
 - **Native Windows Wallpaper Engine Integration**: Discovers local Steam Workshop (`431960`) and `projects/myprojects` wallpapers via registry and `libraryfolders.vdf`, supporting category filtering, direct video / large-WebM windowed playback, scene frame capture, independent audio toggle, and seamless hot-reload recovery.
 - **Full-Window Wallpaper Transparency & Ripple Overlay**: Wallpapers shine through sidebars, titlebar (including native Windows `— ❐ ✕` controls), and the conversation pane, compositing cleanly beneath interactive matrix character ripples with tunable dim, conversation scrim, blur, and panel opacity sliders.
@@ -167,7 +169,7 @@ npm run install:skin
 # Optional: skip Windows logon startup script
 # node ./install.mjs --no-startup
 
-# 2. Restart Orca so the local CDP debugging port becomes active
+# 2. Save work before restarting. If closing minimizes Orca to the tray, exit there and use the patched shortcut.
 npm run restart:orca
 ```
 
@@ -219,7 +221,7 @@ To configure an optional self-hosted telemetry endpoint or explicit proxy, copy 
 
 ## Testing & Upstream Synchronization
 
-The project ships **17 zero-dependency unit test suites (140 tests)** covering quota parsing, CC Pro explicit proxy & static privacy leak redlines, multi-pool routing, telemetry view-model isolation, capsule effort slider bridging, session-level KV matching & Plan A audits, shortcut round-trips, compact advice, Wallpaper Studio & ripple overlay compositing, Wallpaper Engine integration, Prism Dock, native titlebar overlay contracts, and upstream `vendor/` SHA-256 locks:
+The zero-dependency test suites cover chat navigation, themes, wallpaper, effort controls, session telemetry, installation and the upstream `vendor/` hash lock:
 
 ```bash
 cd orca-obsidian-prism

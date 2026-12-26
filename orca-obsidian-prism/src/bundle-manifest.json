@@ -1,7 +1,9 @@
 {
   "version": "2.0.0",
+  "nativeThemes": true,
   "css": [
-    "src/orca-prism.css"
+    "src/orca-prism.css",
+    "src/chat-workbench.css"
   ],
   "scripts": [
     "src/orca-host-bridge.js",
@@ -16,6 +18,7 @@
     "src/wallpaper-runtime.js",
     "src/liquid-glass.js",
     "src/prism-dock.js",
+    "src/chat-workbench.js",
     "vendor/motion-engine.js",
     "vendor/prism-rim-canvas.js",
     "vendor/dual-mascot-rig.js",
