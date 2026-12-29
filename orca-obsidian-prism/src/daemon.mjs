@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -8,6 +9,7 @@ import { createConnectivityService } from './connectivity-service.mjs';
 import { LOCAL_CONFIG_PATH, readLocalConfig } from './local-config.mjs';
 import { createQuotaService } from './quota-service.mjs';
 import { configureHostAliases, createLocalSessionKvScanner } from './session-kv-service.mjs';
+import { POWERSHELL_UTF8 } from './shortcuts.mjs';
 import {
   ALLOWED_IMAGE_MIMES,
   ALLOWED_VIDEO_MIMES,
@@ -794,8 +796,47 @@ export function isProcessAlive(pid) {
   }
 }
 
-function acquirePidLock() {
-  const write = () => fs.writeFileSync(PID_PATH, JSON.stringify({
+/**
+ * 核验指定 PID 确实是当前仓库的 Prism 守护进程（防止系统重启后旧 PID 被其他进程复用导致误判）
+ */
+export function isPrismDaemonProcess(pid) {
+  if (!Number.isSafeInteger(pid) || pid <= 0) return false;
+  if (pid === process.pid) return true;
+  try {
+    if (process.platform === 'linux') {
+      const [exe, script, ...args] = fs.readFileSync('/proc/' + pid + '/cmdline', 'utf8').split('\0');
+      return path.basename(exe) === 'node' && script === DAEMON_SCRIPT && !args.includes('--once');
+    }
+
+    if (process.platform === 'win32') {
+      const ps = [
+        POWERSHELL_UTF8,
+        "$ErrorActionPreference = 'Stop'",
+        '$p = Get-CimInstance Win32_Process -Filter ("ProcessId=" + $env:ORCA_PRISM_CHECK_PID)',
+        '$script = [Regex]::Escape($env:ORCA_PRISM_DAEMON_SCRIPT)',
+        '$q = [char]34',
+        '$pattern = "^(?:" + $q + "[^" + $q + "]+" + $q + "|\\S+)\\s+(?:" + $q + $script + $q + "|" + $script + ")(?:\\s|$)"',
+        '$isDaemon = $p.Name -eq "node.exe" -and $p.CommandLine -match $pattern',
+        'if ($isDaemon -and $p.CommandLine -notmatch "\\s--once(\\s|$)") { "yes" }',
+      ].join('; ');
+      return execFileSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', ps], {
+        encoding: 'utf8', windowsHide: true,
+        env: { ...process.env, ORCA_PRISM_CHECK_PID: String(pid), ORCA_PRISM_DAEMON_SCRIPT: DAEMON_SCRIPT },
+      }).trim() === 'yes';
+    }
+
+    const command = execFileSync('ps', ['-p', String(pid), '-o', 'comm=', '-o', 'args='], { encoding: 'utf8' });
+    return /^(?:.*\/)?node\s/.test(command.trim()) && command.trimEnd().endsWith(' ' + DAEMON_SCRIPT);
+  } catch {
+    return false;
+  }
+}
+
+export function acquirePidLock(pidPath = PID_PATH, {
+  isAlive = isProcessAlive,
+  isDaemon = isPrismDaemonProcess,
+} = {}) {
+  const write = () => fs.writeFileSync(pidPath, JSON.stringify({
     pid: process.pid, startedAt: new Date().toISOString(), version: DAEMON_VERSION,
   }) + '\n', { encoding: 'utf8', flag: 'wx' });
 
@@ -803,9 +844,9 @@ function acquirePidLock() {
     write();
   } catch (err) {
     if (err.code !== 'EEXIST') throw err;
-    const pid = readDaemonPid();
-    if (!pid || isProcessAlive(pid)) return false;
-    fs.rmSync(PID_PATH, { force: true });
+    const pid = readDaemonPid(pidPath);
+    if (pid && pid !== process.pid && isAlive(pid) && isDaemon(pid)) return false;
+    fs.rmSync(pidPath, { force: true });
     write();
   }
   return true;

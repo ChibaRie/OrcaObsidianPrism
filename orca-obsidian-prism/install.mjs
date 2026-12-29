@@ -5,7 +5,7 @@ import path from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 import { listOrcaPages, readOrcaCdpPort } from './src/cdp-client.mjs';
-import { DAEMON_SCRIPT, DAEMON_VERSION, isProcessAlive, readDaemonInfo } from './src/daemon.mjs';
+import { DAEMON_SCRIPT, DAEMON_VERSION, isPrismDaemonProcess, isProcessAlive, PID_PATH, readDaemonInfo } from './src/daemon.mjs';
 import { patchOrcaShortcuts, POWERSHELL_UTF8, resolveStartupVbsPath } from './src/shortcuts.mjs';
 import { stopDaemonByPidFile } from './uninstall.mjs';
 
@@ -75,7 +75,7 @@ async function waitForDaemonState(check, failure) {
 
 async function ensureDaemonRunning() {
   const running = readDaemonInfo();
-  if (running && isProcessAlive(running.pid)) {
+  if (running && isProcessAlive(running.pid) && isPrismDaemonProcess(running.pid)) {
     if (running.version === DAEMON_VERSION) {
       console.log('  [ok] Prism 守护进程 v' + running.version + ' 已在运行 (PID=' + running.pid + ')');
       return;
@@ -86,6 +86,9 @@ async function ensureDaemonRunning() {
     }
     await waitForDaemonState(() => !isProcessAlive(running.pid), '旧 Prism 守护进程退出超时');
     console.log('  [ok] 旧 Prism 守护进程已退出 (PID=' + running.pid + ')');
+  } else if (running) {
+    // 清理系统重启后失效或被其他进程复用的陈旧 PID 文件
+    fs.rmSync(PID_PATH, { force: true });
   }
 
   const pid = startDaemonBackground();

@@ -9,7 +9,14 @@ import { fileURLToPath } from 'node:url';
 import { buildStartupVbsContent } from '../install.mjs';
 import { stopDaemonByPidFile } from '../uninstall.mjs';
 import { isEligibleOrcaPage, summarizeCdpError } from '../src/cdp-client.mjs';
-import { buildInjectionBundle, DEFAULT_CONFIG, readConfig, saveConfig } from '../src/daemon.mjs';
+import {
+  acquirePidLock,
+  buildInjectionBundle,
+  DEFAULT_CONFIG,
+  readConfig,
+  readDaemonPid,
+  saveConfig,
+} from '../src/daemon.mjs';
 import { readLocalConfig } from '../src/local-config.mjs';
 import { CDP_FLAG, findOrcaShortcuts, patchOrcaShortcuts, POWERSHELL_UTF8, restoreOrcaShortcuts } from '../src/shortcuts.mjs';
 
@@ -258,6 +265,24 @@ test('PID 文件仅能停止已核验的守护进程，重复卸载无副作用'
   assert.deepEqual(calls, [42_424]);
   assert.equal(stopDaemonByPidFile(pidPath, hooks), false);
   assert.equal(fs.existsSync(pidPath), false);
+});
+
+test('PID 锁防重启复用误判：旧 PID 被非守护进程复用或锁文件损坏时自动接管，真实守护在跑时跳过', (t) => {
+  const pidPath = path.join(tempDir(t), '.daemon.pid');
+  // 1) 模拟系统重启后旧 PID 被其他系统进程（如 RuntimeBroker.exe）复用
+  fs.writeFileSync(pidPath, JSON.stringify({ pid: 13_644, version: '2.7.1' }));
+  assert.equal(acquirePidLock(pidPath, { isAlive: () => true, isDaemon: () => false }), true);
+  assert.equal(readDaemonPid(pidPath), process.pid);
+
+  // 2) 损坏或空锁文件可自动恢复
+  fs.writeFileSync(pidPath, '{broken');
+  assert.equal(acquirePidLock(pidPath, { isAlive: () => true, isDaemon: () => true }), true);
+  assert.equal(readDaemonPid(pidPath), process.pid);
+
+  // 3) 真实 Prism 守护进程仍在运行时，拒绝重复启动
+  fs.writeFileSync(pidPath, JSON.stringify({ pid: 55_555, version: '2.7.1' }));
+  assert.equal(acquirePidLock(pidPath, { isAlive: () => true, isDaemon: () => true }), false);
+  assert.equal(readDaemonPid(pidPath), 55_555);
 });
 
 test('发现桌面、开始菜单及两个固定位置的 Orca 快捷方式', (t) => {
