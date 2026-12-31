@@ -163,12 +163,15 @@ export function movie(rev, mime = 'video/mp4', externalMusic = false, directURL,
         }
       }
     }
-    if (createdLayer && l.getAttribute('data-we-owned') === '1' && !l.querySelector('.op-wp-media')) {
+    if ((createdLayer || l.getAttribute('data-we-owned') === '1') && !l.querySelector('.op-wp-media')) {
       l.remove();
       if (prevWpAttr === '1') de.setAttribute('data-orca-prism-wallpaper', '1');
       else de.setAttribute('data-orca-prism-wallpaper', '0');
     }
     delete window.__orcaPrismEngineMedia;
+    try {
+      window.__orcaPrismSyncWallpaperState?.();
+    } catch {}
     if (ready && video && old?.isConnected && resume && document.hasFocus()) old.play().catch(() => {});
   }
 
@@ -216,6 +219,7 @@ export function movie(rev, mime = 'video/mp4', externalMusic = false, directURL,
     l.append(style);
     sync();
     try {
+      window.__orcaPrismSyncWallpaperState?.();
       window.__orcaPrismResampleWallpaperColor?.(v);
     } catch {}
   };
@@ -475,12 +479,15 @@ export function mount(eco, rev) {
     soundParts.length = 0;
     window.removeEventListener('blur', mute);
     document.removeEventListener('visibilitychange', mute);
-    if (createdLayer && l.getAttribute('data-we-owned') === '1' && !l.querySelector('.op-wp-media')) {
+    if ((createdLayer || l.getAttribute('data-we-owned') === '1') && !l.querySelector('.op-wp-media')) {
       l.remove();
       if (prevWpAttr === '1') de.setAttribute('data-orca-prism-wallpaper', '1');
       else de.setAttribute('data-orca-prism-wallpaper', '0');
     }
     delete window.__orcaPrismEngineMedia;
+    try {
+      window.__orcaPrismSyncWallpaperState?.();
+    } catch {}
     if (old?.isConnected && resume && old.tagName === 'VIDEO' && document.hasFocus()) {
       old.play().catch(() => {});
     }
@@ -527,6 +534,9 @@ export function mount(eco, rev) {
         l.insertBefore(cv, l.querySelector('.op-wp-dim'));
         l.append(style);
         take();
+        try {
+          window.__orcaPrismSyncWallpaperState?.();
+        } catch {}
       }
     } catch {
       item.bad = true;

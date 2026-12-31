@@ -90,7 +90,21 @@
       return layer;
     }
 
-    function removeLayer() {
+    function getExternalMedia() {
+      const domLayer = doc.getElementById(LAYER_ID);
+      if (!domLayer) return null;
+      return (
+        domLayer.querySelector('.we-gallery-video') ||
+        domLayer.querySelector('canvas.op-wp-media') ||
+        (domLayer.getAttribute('data-we-owned') === '1' ? domLayer.querySelector('.op-wp-media') : null)
+      );
+    }
+
+    function isExternalWallpaperActive() {
+      return Boolean(win?.__orcaPrismEngineMedia || getExternalMedia());
+    }
+
+    function removeOwnedMediaOnly() {
       if (mediaEl) {
         try {
           if (typeof mediaEl.pause === 'function') mediaEl.pause();
@@ -98,6 +112,10 @@
         mediaEl.remove();
         mediaEl = null;
       }
+    }
+
+    function removeLayer() {
+      removeOwnedMediaOnly();
       if (layer) {
         layer.remove();
         layer = null;
@@ -159,10 +177,27 @@
       const isSpectrum = !useScene && wp.file === SPECTRUM_FILE;
       const poster = isSpectrum ? getSpectrumPoster() : '';
       const showPoster = Boolean(isSpectrum && !ready && poster);
-      activeEnabled = Boolean(cfg?.enabled && wp.enabled && (useScene || ready || showPoster));
-      rootEl.setAttribute('data-orca-prism-wallpaper', activeEnabled ? '1' : '0');
+      const builtInActive = Boolean(cfg?.enabled && wp.enabled && (useScene || ready || showPoster));
+      const externalActive = Boolean(cfg?.enabled && isExternalWallpaperActive());
+      activeEnabled = builtInActive;
+      rootEl.setAttribute('data-orca-prism-wallpaper', builtInActive || externalActive ? '1' : '0');
 
-      if (!activeEnabled) {
+      if (!builtInActive) {
+        if (externalActive) {
+          // Wallpaper Engine 独立播放中：保留 WE 壁纸层与 data-orca-prism-wallpaper="1"，仅同步清晰度与清理内置媒体
+          removeOwnedMediaOnly();
+          const weLayer = doc.getElementById(LAYER_ID);
+          if (weLayer) {
+            weLayer.setAttribute('data-we-owned', '1');
+            weLayer.toggleAttribute('data-sharp', blur === 0);
+          }
+          if (layer === weLayer) {
+            layer = null;
+            dimEl = null;
+          }
+          onMediaChange?.(getExternalMedia());
+          return;
+        }
         removeLayer();
         onMediaChange?.(null);
         return;
@@ -380,10 +415,11 @@
       setTyping,
       setScrolling,
       get media() {
-        return activeEnabled ? mediaEl : null;
+        if (activeEnabled) return mediaEl;
+        return isExternalWallpaperActive() ? getExternalMedia() : null;
       },
       get active() {
-        return activeEnabled;
+        return activeEnabled || isExternalWallpaperActive();
       },
       destroy,
     };

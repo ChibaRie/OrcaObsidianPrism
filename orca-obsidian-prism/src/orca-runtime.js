@@ -4035,6 +4035,8 @@
     currentComposerEl = scanOrcaComposerBoxes();
 
     if (!config.enabled) {
+      G.__orcaPrismEnginePanel?.disable?.();
+      G.__orcaPrismEngineMedia?.clean?.();
       teardownProtocolAndPlanB();
       destroyVialPopover();
       effortBridge?.suspend?.();
@@ -4916,6 +4918,11 @@
         fn(reason);
       } catch {}
     }
+  };
+
+  G.__orcaPrismSyncWallpaperState = () => {
+    if (destroyed) return;
+    syncWallpaperAndColor();
   };
 
   G.__orcaPrismResampleWallpaperColor = (mediaEl) => {

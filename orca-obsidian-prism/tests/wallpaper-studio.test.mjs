@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
+import vm from 'node:vm';
 import {
   MAX_LIBRARY,
   SCENES,
@@ -171,4 +172,98 @@ test('对话画布壁纸穿透与矩阵字符波纹叠加契约（CSS 与光学�
   assert.match(optics, /data-orca-prism-wallpaper/);
   assert.match(optics, /--op-wp-tone-1/);
   assert.match(optics, /wallpaperOn \? \(dark \? 0\.96 : 0\.86\)/);
+});
+
+test('Wallpaper Engine 独立播放时拖动底色遮罩等滑块不得将 data-orca-prism-wallpaper 置 0 或销毁 WE 壁纸层', () => {
+  const runtimeSrc = fs.readFileSync(new URL('../src/wallpaper-runtime.js', import.meta.url), 'utf8');
+  const rendererSrc = fs.readFileSync(new URL('../src/wallpaper-engine/renderer.mjs', import.meta.url), 'utf8');
+  const sandbox = {};
+  vm.runInNewContext(runtimeSrc, sandbox);
+  const { mountWallpaperRuntime } = sandbox.__orcaPrismWallpaperRuntime;
+
+  const styleMap = new Map();
+  const rootAttrs = new Map();
+  const layerAttrs = new Map([['data-we-owned', '1']]);
+  let weMediaConnected = true;
+  let layerConnected = true;
+  const weVideo = { tagName: 'VIDEO', className: 'op-wp-media we-gallery-video' };
+  const weLayer = {
+    id: 'orca-prism-wallpaper-layer',
+    get isConnected() {
+      return layerConnected;
+    },
+    getAttribute: (k) => layerAttrs.get(k) ?? null,
+    setAttribute: (k, v) => layerAttrs.set(k, String(v)),
+    toggleAttribute: (k, force) => {
+      if (force) layerAttrs.set(k, '');
+      else layerAttrs.delete(k);
+    },
+    querySelector: (sel) => {
+      if (!weMediaConnected) return null;
+      if (sel.includes('.we-gallery-video') || sel.includes('.op-wp-media')) return weVideo;
+      return null;
+    },
+    remove: () => {
+      layerConnected = false;
+    },
+  };
+
+  const doc = {
+    hidden: false,
+    hasFocus: () => true,
+    addEventListener: () => {},
+    removeEventListener: () => {},
+    getElementById: (id) => (id === 'orca-prism-wallpaper-layer' && layerConnected ? weLayer : null),
+    documentElement: {
+      style: {
+        setProperty: (k, v) => styleMap.set(k, String(v)),
+        removeProperty: (k) => styleMap.delete(k),
+        [Symbol.iterator]: () => styleMap.keys(),
+      },
+      setAttribute: (k, v) => rootAttrs.set(k, String(v)),
+      getAttribute: (k) => rootAttrs.get(k) ?? null,
+      removeAttribute: (k) => rootAttrs.delete(k),
+    },
+  };
+  const win = {
+    addEventListener: () => {},
+    removeEventListener: () => {},
+    __orcaPrismEngineMedia: { clean() {} },
+  };
+  const mediaChanges = [];
+  const rt = mountWallpaperRuntime({
+    doc,
+    win,
+    onMediaChange: (m) => mediaChanges.push(m),
+  });
+
+  // 关闭内置壁纸后开启 Wallpaper Engine，拖动底色遮罩/模糊/面板浓度滑块
+  rt.apply({
+    enabled: true,
+    wallpaper: { enabled: false, dim: 67, blur: 0, panelAlpha: 12, bubbleAlpha: 75, convOverlay: 10 },
+  });
+  assert.equal(rootAttrs.get('data-orca-prism-wallpaper'), '1', 'WE 播放时侧栏透明属性必须保持为 1');
+  assert.equal(layerConnected, true, '不得移除 WE 拥有的壁纸层');
+  assert.equal(styleMap.get('--op-wp-dim'), '0.67');
+  assert.equal(styleMap.get('--op-wp-panel-alpha'), '0.12');
+  assert.equal(styleMap.get('--op-wp-blur'), '0px');
+  assert.equal(layerAttrs.has('data-sharp'), true, 'blur=0 时同步开启清晰模式');
+  assert.equal(rt.active, true);
+  assert.equal(rt.media, weVideo);
+  assert.equal(mediaChanges.at(-1), weVideo);
+
+  // 关闭 Wallpaper Engine 后再同步，应恢复 data-orca-prism-wallpaper="0"
+  delete win.__orcaPrismEngineMedia;
+  weMediaConnected = false;
+  rt.apply({
+    enabled: true,
+    wallpaper: { enabled: false, dim: 67, blur: 2, panelAlpha: 12, bubbleAlpha: 75, convOverlay: 10 },
+  });
+  assert.equal(rootAttrs.get('data-orca-prism-wallpaper'), '0');
+  assert.equal(rt.active, false);
+  assert.equal(rt.media, null);
+  rt.destroy();
+
+  // Wallpaper Engine 渲染器挂接与清理均需回调 __orcaPrismSyncWallpaperState
+  assert.match(rendererSrc, /window\.__orcaPrismSyncWallpaperState\?\.\(\)/);
 });
