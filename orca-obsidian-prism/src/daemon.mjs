@@ -179,7 +179,7 @@ function readThemeStyles() {
     const { base, tokens } = JSON.parse(fs.readFileSync(path.join(dir, name), 'utf8'));
     if (!['dark', 'light'].includes(base)) throw new Error('Invalid theme base: ' + name);
     const declarations = Object.entries(tokens).map(([key, value]) => {
-      if (!/^--[a-z0-9-]+$/.test(key) || !/^#[a-f0-9]{6}$/i.test(value)) throw new Error('Invalid theme token: ' + key);
+      if (!/^--[a-z0-9-]+$/.test(key) || !/^#(?:[a-f0-9]{6}|[a-f0-9]{8})$/i.test(value)) throw new Error('Invalid theme token: ' + key);
       return key + ':' + value + ' !important;';
     });
     const preset = name.slice('prism-'.length, -'.json'.length) + '-' + base;

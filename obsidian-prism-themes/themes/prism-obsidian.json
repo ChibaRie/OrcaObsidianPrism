@@ -10,7 +10,7 @@
     "--popover": "#16171d",
     "--popover-foreground": "#f2f2f5",
     "--primary": "#669df6",
-    "--primary-foreground": "#ffffff",
+    "--primary-foreground": "#0e0e11",
     "--secondary": "#1c1c22",
     "--secondary-foreground": "#c4c4ce",
     "--muted": "#141418",
@@ -23,7 +23,7 @@
     "--sidebar": "#09090b",
     "--sidebar-foreground": "#c4c4ce",
     "--sidebar-primary": "#669df6",
-    "--sidebar-primary-foreground": "#ffffff",
+    "--sidebar-primary-foreground": "#0e0e11",
     "--sidebar-accent": "#1a1a1c",
     "--sidebar-accent-foreground": "#f2f2f5",
     "--sidebar-border": "#141417",
@@ -64,8 +64,8 @@
     "--chat-selection": "#2a4370",
     "--chat-selection-foreground": "#ffffff",
     "--text-link": "#8ab4f8",
-    "--theme-accent-foreground": "#8ab4f8",
-    "--editor-selection": "#243b66",
+    "--theme-accent-foreground": "#0e0e11",
+    "--editor-selection": "#669df64d",
     "--diff-added": "#50a37b",
     "--diff-added-background": "#12261d",
     "--diff-added-emphasis": "#1c3d2d",
@@ -90,7 +90,7 @@
         "punctuation.definition.comment"
       ],
       "settings": {
-        "foreground": "#6c6c7a",
+        "foreground": "#8a8a98",
         "fontStyle": "italic"
       }
     },
@@ -171,6 +171,66 @@
       ],
       "settings": {
         "foreground": "#d8d8e0"
+      }
+    },
+    {
+      "name": "Headings",
+      "scope": [
+        "markup.heading",
+        "entity.name.section"
+      ],
+      "settings": {
+        "foreground": "#8ab4f8",
+        "fontStyle": "bold"
+      }
+    },
+    {
+      "name": "Links",
+      "scope": [
+        "markup.underline.link",
+        "string.other.link"
+      ],
+      "settings": {
+        "foreground": "#8ab4f8",
+        "fontStyle": "underline"
+      }
+    },
+    {
+      "name": "Added lines",
+      "scope": [
+        "markup.inserted"
+      ],
+      "settings": {
+        "foreground": "#81bba0"
+      }
+    },
+    {
+      "name": "Removed lines",
+      "scope": [
+        "markup.deleted"
+      ],
+      "settings": {
+        "foreground": "#e9837e"
+      }
+    },
+    {
+      "name": "Strong",
+      "scope": [
+        "markup.bold"
+      ],
+      "settings": {
+        "foreground": "#f2f2f5",
+        "fontStyle": "bold"
+      }
+    },
+    {
+      "name": "Emphasis",
+      "scope": [
+        "markup.italic"
+      ],
+      "settings": {
+        "foreground": "#f2f2f5",
+        "fontStyle": "italic"
       }
     }
   ],

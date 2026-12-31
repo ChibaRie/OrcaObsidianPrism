@@ -9,7 +9,7 @@
     "--card-foreground": "#141824",
     "--popover": "#ffffff",
     "--popover-foreground": "#141824",
-    "--primary": "#3b78e7",
+    "--primary": "#2858b8",
     "--primary-foreground": "#ffffff",
     "--secondary": "#f0f2f8",
     "--secondary-foreground": "#3b4258",
@@ -22,7 +22,7 @@
     "--ring": "#3b78e7",
     "--sidebar": "#eff1f7",
     "--sidebar-foreground": "#3b4258",
-    "--sidebar-primary": "#3b78e7",
+    "--sidebar-primary": "#2858b8",
     "--sidebar-primary-foreground": "#ffffff",
     "--sidebar-accent": "#dadeea",
     "--sidebar-accent-foreground": "#141824",
@@ -64,8 +64,8 @@
     "--chat-selection": "#c7dbfd",
     "--chat-selection-foreground": "#141824",
     "--text-link": "#2858b8",
-    "--theme-accent-foreground": "#2858b8",
-    "--editor-selection": "#c7dbfd",
+    "--theme-accent-foreground": "#ffffff",
+    "--editor-selection": "#3b78e738",
     "--diff-added": "#059669",
     "--diff-added-background": "#dcfce7",
     "--diff-added-emphasis": "#bbf7d0",
@@ -80,7 +80,7 @@
     "--git-decoration-renamed": "#7c5ce6",
     "--git-decoration-untracked": "#0d9488",
     "--git-decoration-copied": "#0284c7",
-    "--git-decoration-ignored": "#8a92a8"
+    "--git-decoration-ignored": "#656d85"
   },
   "tokenColors": [
     {
@@ -90,7 +90,7 @@
         "punctuation.definition.comment"
       ],
       "settings": {
-        "foreground": "#7a7a88",
+        "foreground": "#4e5770",
         "fontStyle": "italic"
       }
     },
@@ -171,6 +171,66 @@
       ],
       "settings": {
         "foreground": "#141824"
+      }
+    },
+    {
+      "name": "Headings",
+      "scope": [
+        "markup.heading",
+        "entity.name.section"
+      ],
+      "settings": {
+        "foreground": "#2858b8",
+        "fontStyle": "bold"
+      }
+    },
+    {
+      "name": "Links",
+      "scope": [
+        "markup.underline.link",
+        "string.other.link"
+      ],
+      "settings": {
+        "foreground": "#2858b8",
+        "fontStyle": "underline"
+      }
+    },
+    {
+      "name": "Added lines",
+      "scope": [
+        "markup.inserted"
+      ],
+      "settings": {
+        "foreground": "#0a7054"
+      }
+    },
+    {
+      "name": "Removed lines",
+      "scope": [
+        "markup.deleted"
+      ],
+      "settings": {
+        "foreground": "#a02225"
+      }
+    },
+    {
+      "name": "Strong",
+      "scope": [
+        "markup.bold"
+      ],
+      "settings": {
+        "foreground": "#141824",
+        "fontStyle": "bold"
+      }
+    },
+    {
+      "name": "Emphasis",
+      "scope": [
+        "markup.italic"
+      ],
+      "settings": {
+        "foreground": "#141824",
+        "fontStyle": "italic"
       }
     }
   ],

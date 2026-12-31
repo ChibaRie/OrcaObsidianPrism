@@ -64,8 +64,8 @@
     "--chat-selection": "#bfdbfe",
     "--chat-selection-foreground": "#0f172a",
     "--text-link": "#1d4ed8",
-    "--theme-accent-foreground": "#1d4ed8",
-    "--editor-selection": "#c7dffe",
+    "--theme-accent-foreground": "#ffffff",
+    "--editor-selection": "#2563eb38",
     "--diff-added": "#059669",
     "--diff-added-background": "#dcfce7",
     "--diff-added-emphasis": "#bbf7d0",
@@ -80,7 +80,7 @@
     "--git-decoration-renamed": "#7c3aed",
     "--git-decoration-untracked": "#0d9488",
     "--git-decoration-copied": "#0284c7",
-    "--git-decoration-ignored": "#8a99ad"
+    "--git-decoration-ignored": "#637389"
   },
   "tokenColors": [
     {
@@ -90,7 +90,7 @@
         "punctuation.definition.comment"
       ],
       "settings": {
-        "foreground": "#7a7a88",
+        "foreground": "#4b5b73",
         "fontStyle": "italic"
       }
     },
@@ -171,6 +171,66 @@
       ],
       "settings": {
         "foreground": "#0f172a"
+      }
+    },
+    {
+      "name": "Headings",
+      "scope": [
+        "markup.heading",
+        "entity.name.section"
+      ],
+      "settings": {
+        "foreground": "#1d4ed8",
+        "fontStyle": "bold"
+      }
+    },
+    {
+      "name": "Links",
+      "scope": [
+        "markup.underline.link",
+        "string.other.link"
+      ],
+      "settings": {
+        "foreground": "#1d4ed8",
+        "fontStyle": "underline"
+      }
+    },
+    {
+      "name": "Added lines",
+      "scope": [
+        "markup.inserted"
+      ],
+      "settings": {
+        "foreground": "#087056"
+      }
+    },
+    {
+      "name": "Removed lines",
+      "scope": [
+        "markup.deleted"
+      ],
+      "settings": {
+        "foreground": "#9e2227"
+      }
+    },
+    {
+      "name": "Strong",
+      "scope": [
+        "markup.bold"
+      ],
+      "settings": {
+        "foreground": "#0f172a",
+        "fontStyle": "bold"
+      }
+    },
+    {
+      "name": "Emphasis",
+      "scope": [
+        "markup.italic"
+      ],
+      "settings": {
+        "foreground": "#0f172a",
+        "fontStyle": "italic"
       }
     }
   ],
